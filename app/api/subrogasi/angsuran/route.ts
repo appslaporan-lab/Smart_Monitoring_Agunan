@@ -1,0 +1,229 @@
+import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { getCurrentUser } from '@/lib/session';
+import { logActivity } from '@/lib/audit';
+import {
+  canViewSubrogasi,
+  canWriteSubrogasi,
+  computeNasabahSummary,
+  recalculateNasabahSubrogasi,
+} from '@/lib/subrogasi';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(request: Request) {
+  const user = getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canViewSubrogasi(user.role)) {
+    return NextResponse.json({ error: 'Anda tidak memiliki akses ke modul Subrogasi.' }, { status: 403 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const jenis = searchParams.get('jenis'); // "ASLI" | "SUBRO"
+  const nasabahId = searchParams.get('nasabahId');
+  const subKantor = searchParams.get('subKantor');
+  const search = (searchParams.get('search') || '').trim();
+  const startDate = searchParams.get('startDate');
+  const endDate = searchParams.get('endDate');
+
+  try {
+    const where: any = {};
+
+    if (jenis && (jenis === 'ASLI' || jenis === 'SUBRO')) {
+      where.jenisAngsuran = jenis;
+    }
+
+    if (nasabahId && nasabahId !== 'ALL') {
+      where.nasabahSubrogasiId = Number(nasabahId);
+    }
+
+    if (startDate || endDate) {
+      where.tanggalBayar = {};
+      if (startDate) where.tanggalBayar.gte = new Date(startDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        where.tanggalBayar.lte = end;
+      }
+    }
+
+    const nasabahFilter: any = {};
+    if (subKantor && subKantor !== 'ALL') {
+      nasabahFilter.subKantor = subKantor;
+    }
+
+    if (search) {
+      where.OR = [
+        { nomorTransaksi: { contains: search, mode: 'insensitive' } },
+        { noReferensi: { contains: search, mode: 'insensitive' } },
+        { keterangan: { contains: search, mode: 'insensitive' } },
+        {
+          nasabahSubrogasi: {
+            OR: [
+              { norek: { contains: search, mode: 'insensitive' } },
+              { namaNasabah: { contains: search, mode: 'insensitive' } },
+            ],
+          },
+        },
+      ];
+    }
+
+    if (Object.keys(nasabahFilter).length > 0) {
+      where.nasabahSubrogasi = nasabahFilter;
+    }
+
+    const [items, nasabahListRaw] = await Promise.all([
+      prisma.angsuranSubrogasi.findMany({
+        where,
+        include: {
+          nasabahSubrogasi: {
+            select: {
+              id: true,
+              norek: true,
+              namaNasabah: true,
+              subKantor: true,
+              kantorGroup: true,
+              perusahaanPenjamin: true,
+              kewajibanAsli: true,
+              kewajibanSubro: true,
+              status: true,
+            },
+          },
+        },
+        orderBy: [{ tanggalBayar: 'desc' }, { id: 'desc' }],
+        take: 500,
+      }),
+      prisma.nasabahSubrogasi.findMany({
+        include: {
+          angsurans: {
+            select: {
+              id: true,
+              jenisAngsuran: true,
+              pokok: true,
+              bunga: true,
+              denda: true,
+              totalBayar: true,
+            },
+          },
+        },
+        orderBy: { namaNasabah: 'asc' },
+      }),
+    ]);
+
+    const nasabahList = nasabahListRaw.map(computeNasabahSummary);
+
+    return NextResponse.json({ items, nasabahList });
+  } catch (error: any) {
+    console.error('Error fetching AngsuranSubrogasi:', error);
+    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  const user = getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canWriteSubrogasi(user.role)) {
+    return NextResponse.json({ error: 'Peran Anda tidak diizinkan mencatat angsuran (Read-Only).' }, { status: 403 });
+  }
+
+  try {
+    const body = await request.json();
+    const {
+      nasabahSubrogasiId,
+      jenisAngsuran,
+      tanggalBayar,
+      pokok,
+      bunga,
+      denda,
+      metodeBayar,
+      noReferensi,
+      keterangan,
+      fotoBuktiUrl,
+    } = body;
+
+    if (!nasabahSubrogasiId || !['ASLI', 'SUBRO'].includes(jenisAngsuran)) {
+      return NextResponse.json({ error: 'Pilih nasabah subrogasi dan jenis angsuran yang valid.' }, { status: 400 });
+    }
+
+    const nasabah = await prisma.nasabahSubrogasi.findUnique({
+      where: { id: Number(nasabahSubrogasiId) },
+    });
+    if (!nasabah) {
+      return NextResponse.json({ error: 'Nasabah subrogasi tidak ditemukan.' }, { status: 404 });
+    }
+
+    const numPokok = Number(pokok) || 0;
+    const numBunga = Number(bunga) || 0;
+    const numDenda = Number(denda) || 0;
+    const totalBayar = numPokok + numBunga + numDenda;
+
+    if (totalBayar <= 0) {
+      return NextResponse.json({ error: 'Minimal salah satu nominal (Pokok / Bunga / Denda) harus lebih dari 0.' }, { status: 400 });
+    }
+
+    const payDate = tanggalBayar ? new Date(tanggalBayar) : new Date();
+    const dateStr = payDate.toISOString().slice(0, 10).replace(/-/g, '');
+    const prefix = jenisAngsuran === 'ASLI' ? `ANG-ASLI-${dateStr}` : `ANG-SUBRO-${dateStr}`;
+    const existingCount = await prisma.angsuranSubrogasi.count({
+      where: { nomorTransaksi: { startsWith: prefix } },
+    });
+    const seq = String(existingCount + 1).padStart(4, '0');
+    const nomorTransaksi = `${prefix}-${seq}`;
+
+    const created = await prisma.angsuranSubrogasi.create({
+      data: {
+        nasabahSubrogasiId: Number(nasabahSubrogasiId),
+        jenisAngsuran,
+        nomorTransaksi,
+        tanggalBayar: payDate,
+        pokok: numPokok,
+        bunga: numBunga,
+        denda: numDenda,
+        totalBayar,
+        sisaKewajibanSetelah: 0, // updated by recalculateNasabahSubrogasi
+        metodeBayar: metodeBayar || 'Tunai',
+        noReferensi: noReferensi ? String(noReferensi).trim() : null,
+        keterangan: keterangan ? String(keterangan).trim() : null,
+        fotoBuktiUrl: fotoBuktiUrl || null,
+        petugasId: user.id,
+        petugasNama: user.nama,
+      },
+    });
+
+    await recalculateNasabahSubrogasi(Number(nasabahSubrogasiId));
+
+    const finalRecord = await prisma.angsuranSubrogasi.findUnique({
+      where: { id: created.id },
+      include: {
+        nasabahSubrogasi: {
+          select: {
+            id: true,
+            norek: true,
+            namaNasabah: true,
+            subKantor: true,
+            kantorGroup: true,
+            perusahaanPenjamin: true,
+            kewajibanAsli: true,
+            kewajibanSubro: true,
+            status: true,
+          },
+        },
+      },
+    });
+
+    await logActivity({
+      userId: user.id,
+      username: user.username,
+      role: user.role,
+      action: jenisAngsuran === 'ASLI' ? 'INPUT_ANGSURAN_ASLI_SUBROGASI' : 'INPUT_ANGSURAN_SUBRO',
+      entity: 'AngsuranSubrogasi',
+      entityId: String(created.id),
+      details: `Input ${jenisAngsuran === 'ASLI' ? 'Angsuran Asli' : 'Angsuran Subro'} ${nomorTransaksi} untuk ${nasabah.namaNasabah} (${nasabah.norek}) sebesar Rp ${totalBayar.toLocaleString('id-ID')}`,
+    });
+
+    return NextResponse.json({ success: true, data: finalRecord });
+  } catch (error: any) {
+    console.error('Error creating AngsuranSubrogasi:', error);
+    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+  }
+}

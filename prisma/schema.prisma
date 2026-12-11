@@ -572,3 +572,64 @@ model PengajuanRab {
   @@index([norek])
   @@index([nomorRab])
 }
+
+
+model NasabahSubrogasi {
+  id                     Int                  @id @default(autoincrement())
+  pinjamanPeriodeId      Int?
+  norek                  String               @unique
+  namaNasabah            String
+  alamat                 String?
+  noTelepon              String?
+  subKantor              String?
+  kantorGroup            String?
+  namaAO                 String?
+  perusahaanPenjamin     String               @default("Jamkrida")
+  noSertifikatPenjaminan String?
+  tglRealisasi           DateTime?
+  tglKlaimSubrogasi      DateTime?
+  plafon                 Float                @default(0)
+  bakiDebetKredit        Float                @default(0)
+  nilaiKlaimSubrogasi    Float                @default(0)
+  porsiBankPersen        Float                @default(30)
+  porsiPenjaminPersen    Float                @default(70)
+  kewajibanAsli          Float                @default(0)
+  kewajibanSubro         Float                @default(0)
+  status                 String               @default("AKTIF")
+  keterangan             String?              @db.Text
+  createdById            Int?
+  createdByNama          String?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  angsurans              AngsuranSubrogasi[]
+
+  @@index([subKantor])
+  @@index([status])
+  @@index([perusahaanPenjamin])
+}
+
+model AngsuranSubrogasi {
+  id                   Int              @id @default(autoincrement())
+  nasabahSubrogasiId   Int
+  nasabahSubrogasi     NasabahSubrogasi @relation(fields: [nasabahSubrogasiId], references: [id], onDelete: Cascade)
+  jenisAngsuran        String
+  nomorTransaksi       String           @unique
+  tanggalBayar         DateTime
+  pokok                Float            @default(0)
+  bunga                Float            @default(0)
+  denda                Float            @default(0)
+  totalBayar           Float            @default(0)
+  sisaKewajibanSetelah Float            @default(0)
+  metodeBayar          String?
+  noReferensi          String?
+  keterangan           String?          @db.Text
+  fotoBuktiUrl         String?          @db.Text
+  petugasId            Int?
+  petugasNama          String?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  @@index([nasabahSubrogasiId])
+  @@index([jenisAngsuran])
+  @@index([tanggalBayar])
+}

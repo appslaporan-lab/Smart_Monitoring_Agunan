@@ -6,11 +6,24 @@ import { usePathname } from 'next/navigation';
 import { 
   LogOut, Trophy, Shield, LayoutDashboard, PlusCircle, FileSpreadsheet, Users, ClipboardCheck,
   FileText, ShieldCheck, Archive, FileSignature, PackageOpen, CheckCircle2,
-  UserCog, Wallet, TrendingUp, BarChart3, Settings, Activity, FileCheck2
+  UserCog, Wallet, TrendingUp, BarChart3, Settings, Activity, FileCheck2, Scale
 , ChevronDown, ChevronRight } from 'lucide-react';
 
 type MenuItem = { href: string; label: string; roles: string[] | 'all'; icon: any; module: string; submenu?: string };
 type ModuleDef = { key: string; label: string; icon: any; pathPrefix: string };
+
+const SUBROGASI_ROLES = [
+  'SUPERADMIN',
+  'KASUBAG_REMEDIAL',
+  'ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG',
+  'KASUBAG_PUSAT', 'KASUBAG_CABANG',
+  'KASUBAG_KREDIT', 'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG',
+  'KEPALA_KAS',
+  'KABAG_OPERASIONAL', 'KABAG_MARKETING', 'KABAG_MARKETING_PUSAT_1', 'KABAG_MARKETING_PUSAT_2',
+  'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI',
+  'AKUNTING_PUSAT', 'TELLER', 'MO', 'MARKETING', 'AO',
+  'SPI',
+];
 
 const AGUNAN_ROLES = [
   'ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG',
@@ -26,10 +39,14 @@ const MODULES: ModuleDef[] = [
   { key: 'kpi', label: 'KPI', icon: TrendingUp, pathPrefix: '/kpi' },
   { key: 'performa', label: 'Performa Kantor', icon: BarChart3, pathPrefix: '/performa' },
   { key: 'rab', label: 'RAB', icon: FileCheck2, pathPrefix: '/rab' },
+  { key: 'subrogasi', label: 'Subrogasi', icon: Scale, pathPrefix: '/subrogasi' },
   { key: 'settings', label: 'Pengaturan', icon: Settings, pathPrefix: '/settings' },
 ];
 
 const MENU_CONFIG: MenuItem[] = [
+  { href: '/subrogasi', label: 'Daftar Nasabah Subrogasi', roles: SUBROGASI_ROLES, icon: Users, module: 'subrogasi' },
+  { href: '/subrogasi/angsuran-asli', label: 'Angsuran Asli', roles: SUBROGASI_ROLES, icon: Wallet, module: 'subrogasi' },
+  { href: '/subrogasi/angsuran-subro', label: 'Angsuran Subro', roles: SUBROGASI_ROLES, icon: FileCheck2, module: 'subrogasi' },
   { href: '/rab', label: 'Alur Pengajuan RAB', roles: 'all', icon: FileCheck2, module: 'rab' },
   { href: '/superadmin/users', label: 'Approval User', roles: ['SUPERADMIN'], icon: UserCog, module: 'settings' },
     { href: '/superadmin/audit-log', label: 'Log Aktivitas', roles: ['SUPERADMIN', 'DIREKTUR', 'DIREKSI'], icon: Activity, module: 'settings' },
