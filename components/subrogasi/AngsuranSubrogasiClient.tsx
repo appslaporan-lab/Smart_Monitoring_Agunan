@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Wallet, FileCheck2, Search, PlusCircle, FileSpreadsheet, Trash2,
-  Eye, RefreshCw, UploadCloud, Calendar, AlertCircle, CheckCircle2, Filter
+  Eye, RefreshCw, UploadCloud, Calendar, AlertCircle, CheckCircle2, Filter, FileText
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
@@ -447,16 +448,35 @@ export default function AngsuranSubrogasiClient({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={refreshData}
-          disabled={loading}
-          className="button secondary"
-          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', fontSize: '0.85rem' }}
-        >
-          <RefreshCw size={15} />
-          Segarkan
-        </button>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          {selectedNasabah && (
+            <Link
+              href={`/subrogasi/kartu/${selectedNasabah.id}?jenis=${jenis}`}
+              className="button"
+              style={{
+                background: accentColor,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 14px',
+                fontSize: '0.84rem',
+              }}
+            >
+              <FileText size={15} />
+              Kartu Angsuran ({selectedNasabah.namaNasabah})
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={refreshData}
+            disabled={loading}
+            className="button secondary"
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', fontSize: '0.85rem' }}
+          >
+            <RefreshCw size={15} />
+            Segarkan
+          </button>
+        </div>
       </div>
 
       {/* KPI Summary Cards */}
@@ -630,6 +650,16 @@ export default function AngsuranSubrogasiClient({
                         Rp {estimasiSisaSetelah.toLocaleString('id-ID')}
                       </div>
                     </div>
+                  </div>
+                  <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px dashed #cbd5e1', display: 'flex', justifyContent: 'flex-end' }}>
+                    <Link
+                      href={`/subrogasi/kartu/${selectedNasabah.id}?jenis=${jenis}`}
+                      className="button secondary"
+                      style={{ padding: '6px 14px', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: 6, color: accentColor, fontWeight: 700 }}
+                    >
+                      <FileText size={14} />
+                      Lihat / Cetak Check List Kartu {isAsli ? 'Angsuran Asli' : 'Angsuran Subro'}
+                    </Link>
                   </div>
                 </div>
               )}
@@ -817,9 +847,33 @@ export default function AngsuranSubrogasiClient({
             marginBottom: 20,
             fontSize: '0.85rem',
             color: '#92400e',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 12,
           }}
         >
-          <strong>Akses SPI (Read-Only):</strong> Anda hanya dapat melihat riwayat dan mengekspor laporan {labelTitle}. Input atau hapus transaksi dinonaktifkan.
+          <div>
+            <strong>Akses SPI (Read-Only):</strong> Anda hanya dapat melihat riwayat, membuka Kartu Angsuran, dan mengekspor laporan {labelTitle}.
+          </div>
+          {nasabahList.length > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <select
+                className="inputField"
+                style={{ width: 'auto', minWidth: 220, padding: '6px 10px', fontSize: '0.82rem', background: 'white' }}
+                value={selectedNasabahId}
+                onChange={(e) => setSelectedNasabahId(e.target.value)}
+              >
+                <option value="">-- Pilih Nasabah untuk Kartu --</option>
+                {nasabahList.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.namaNasabah} ({n.norek})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       )}
 
@@ -965,6 +1019,15 @@ export default function AngsuranSubrogasiClient({
                     </td>
                     <td style={{ padding: '10px', textAlign: 'center' }}>
                       <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }}>
+                        <Link
+                          href={`/subrogasi/kartu/${it.nasabahSubrogasi.id}?jenis=${jenis}`}
+                          className="button secondary"
+                          style={{ padding: '4px 8px', fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', gap: 4, color: accentColor, fontWeight: 700 }}
+                          title={`Buka Kartu ${labelTitle}`}
+                        >
+                          <FileText size={13} />
+                          Kartu
+                        </Link>
                         {it.fotoBuktiUrl && (
                           <button
                             type="button"

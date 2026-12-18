@@ -128,14 +128,87 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
+
+    // Support batch import of payment rows if body.rows is provided
+    if (Array.isArray(body.rows) && body.nasabahSubrogasiId && ['ASLI', 'SUBRO'].includes(body.jenisAngsuran)) {
+      const targetId = Number(body.nasabahSubrogasiId);
+      const jenisAngsuran = body.jenisAngsuran;
+      const nasabah = await prisma.nasabahSubrogasi.findUnique({ where: { id: targetId } });
+      if (!nasabah) {
+        return NextResponse.json({ error: 'Nasabah subrogasi tidak ditemukan.' }, { status: 404 });
+      }
+
+      if (body.replaceExisting) {
+        await prisma.angsuranSubrogasi.deleteMany({
+          where: { nasabahSubrogasiId: targetId, jenisAngsuran },
+        });
+      }
+
+      let importedCount = 0;
+      const batchTs = Date.now().toString().slice(-5);
+
+      for (let i = 0; i < body.rows.length; i++) {
+        const r = body.rows[i];
+        const numPokok = Number(r.pokok) || 0;
+        const numBunga = Number(r.bunga) || 0;
+        const numDenda = Number(r.denda) || 0;
+        const totalBayar = numPokok + numBunga + numDenda;
+        if (totalBayar <= 0) continue;
+
+        const payDate = r.tanggalBayar ? new Date(r.tanggalBayar) : new Date();
+        const safeDate = isNaN(payDate.getTime()) ? new Date() : payDate;
+        const dateStr = safeDate.toISOString().slice(0, 10).replace(/-/g, '');
+        const prefix = jenisAngsuran === 'ASLI' ? `ANG-ASLI-${dateStr}` : `ANG-SUBRO-${dateStr}`;
+        const nomorTransaksi = `${prefix}-IMP${batchTs}${String(i + 1).padStart(3, '0')}`;
+
+        await prisma.angsuranSubrogasi.create({
+          data: {
+            nasabahSubrogasiId: targetId,
+            jenisAngsuran,
+            nomorTransaksi,
+            angsuranKe: r.angsuranKe ? Number(r.angsuranKe) : i + 1,
+            tanggalBayar: safeDate,
+            pokok: numPokok,
+            bunga: numBunga,
+            denda: numDenda,
+            totalBayar,
+            sisaKewajibanSetelah: 0,
+            metodeBayar: r.metodeBayar || (r.kasKode === 'T' ? 'Transfer' : r.kasKode === 'R' ? 'Setoran Penjamin' : 'Tunai'),
+            kasKode: (r.kasKode && String(r.kasKode).trim().toUpperCase()) || 'K',
+            noReferensi: r.noReferensi ? String(r.noReferensi).trim() : null,
+            keterangan: r.keterangan ? String(r.keterangan).trim() : null,
+            petugasId: user.id,
+            petugasNama: user.nama,
+          },
+        });
+        importedCount += 1;
+      }
+
+      await recalculateNasabahSubrogasi(targetId);
+
+      await logActivity({
+        userId: user.id,
+        username: user.username,
+        role: user.role,
+        action: 'IMPORT_ANGSURAN_SUBROGASI',
+        entity: 'AngsuranSubrogasi',
+        entityId: String(targetId),
+        details: `Import ${importedCount} baris pembayaran ${jenisAngsuran} untuk ${nasabah.namaNasabah} (${nasabah.norek})`,
+      });
+
+      return NextResponse.json({ success: true, importedCount });
+    }
+
     const {
       nasabahSubrogasiId,
       jenisAngsuran,
+      angsuranKe,
       tanggalBayar,
       pokok,
       bunga,
       denda,
       metodeBayar,
+      kasKode,
       noReferensi,
       keterangan,
       fotoBuktiUrl,
@@ -170,11 +243,22 @@ export async function POST(request: Request) {
     const seq = String(existingCount + 1).padStart(4, '0');
     const nomorTransaksi = `${prefix}-${seq}`;
 
+    const resolvedKasKode =
+      (kasKode && String(kasKode).trim().toUpperCase()) ||
+      (metodeBayar === 'Transfer'
+        ? 'T'
+        : metodeBayar === 'Setoran Penjamin'
+        ? 'R'
+        : metodeBayar === 'Auto-Debet'
+        ? 'A'
+        : 'K');
+
     const created = await prisma.angsuranSubrogasi.create({
       data: {
         nasabahSubrogasiId: Number(nasabahSubrogasiId),
         jenisAngsuran,
         nomorTransaksi,
+        angsuranKe: angsuranKe ? Number(angsuranKe) : null,
         tanggalBayar: payDate,
         pokok: numPokok,
         bunga: numBunga,
@@ -182,6 +266,7 @@ export async function POST(request: Request) {
         totalBayar,
         sisaKewajibanSetelah: 0, // updated by recalculateNasabahSubrogasi
         metodeBayar: metodeBayar || 'Tunai',
+        kasKode: resolvedKasKode,
         noReferensi: noReferensi ? String(noReferensi).trim() : null,
         keterangan: keterangan ? String(keterangan).trim() : null,
         fotoBuktiUrl: fotoBuktiUrl || null,

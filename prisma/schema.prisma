@@ -584,6 +584,18 @@ model NasabahSubrogasi {
   subKantor              String?
   kantorGroup            String?
   namaAO                 String?
+  noSpk                  String?
+  bidangUsaha            String?
+  golKredit              String?
+  kodeRegister           String?
+  angsPerBulan           Float?
+  lamaAngsuran           Int?
+  tglJatuhTempo          DateTime?
+  sukuBunga              Float?
+  jenisAgunan            String?
+  instansi               String?
+  bendahara              String?
+  kolektibilitas         String?
   perusahaanPenjamin     String               @default("Jamkrida")
   noSertifikatPenjaminan String?
   tglRealisasi           DateTime?
@@ -602,6 +614,7 @@ model NasabahSubrogasi {
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @updatedAt
   angsurans              AngsuranSubrogasi[]
+  jadwals                JadwalAngsuranSubrogasi[]
 
   @@index([subKantor])
   @@index([status])
@@ -614,6 +627,7 @@ model AngsuranSubrogasi {
   nasabahSubrogasi     NasabahSubrogasi @relation(fields: [nasabahSubrogasiId], references: [id], onDelete: Cascade)
   jenisAngsuran        String
   nomorTransaksi       String           @unique
+  angsuranKe           Int?
   tanggalBayar         DateTime
   pokok                Float            @default(0)
   bunga                Float            @default(0)
@@ -621,6 +635,7 @@ model AngsuranSubrogasi {
   totalBayar           Float            @default(0)
   sisaKewajibanSetelah Float            @default(0)
   metodeBayar          String?
+  kasKode              String?
   noReferensi          String?
   keterangan           String?          @db.Text
   fotoBuktiUrl         String?          @db.Text
@@ -632,4 +647,24 @@ model AngsuranSubrogasi {
   @@index([nasabahSubrogasiId])
   @@index([jenisAngsuran])
   @@index([tanggalBayar])
+}
+
+
+model JadwalAngsuranSubrogasi {
+  id                 Int              @id @default(autoincrement())
+  nasabahSubrogasiId Int
+  nasabahSubrogasi   NasabahSubrogasi @relation(fields: [nasabahSubrogasiId], references: [id], onDelete: Cascade)
+  jenisAngsuran      String
+  ke                 Int
+  jthtmp             DateTime?
+  pokok              Float            @default(0)
+  bunga              Float            @default(0)
+  jumlah             Float            @default(0)
+  bakiDebet          Float            @default(0)
+  totalBunga         Float            @default(0)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@unique([nasabahSubrogasiId, jenisAngsuran, ke])
+  @@index([nasabahSubrogasiId, jenisAngsuran])
 }

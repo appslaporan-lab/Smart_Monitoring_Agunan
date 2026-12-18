@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Users, PlusCircle, FileSpreadsheet, Upload, Download, Search,
-  Edit3, Trash2, Eye, RefreshCw, CheckCircle2, AlertCircle, Wallet, FileCheck2
+  Edit3, Trash2, Eye, RefreshCw, CheckCircle2, AlertCircle, Wallet, FileCheck2, FileText
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
@@ -24,6 +24,18 @@ export type NasabahSubrogasiItem = {
   subKantor?: string | null;
   kantorGroup?: string | null;
   namaAO?: string | null;
+  noSpk?: string | null;
+  bidangUsaha?: string | null;
+  golKredit?: string | null;
+  kodeRegister?: string | null;
+  angsPerBulan?: number | null;
+  lamaAngsuran?: number | null;
+  tglJatuhTempo?: string | null;
+  sukuBunga?: number | null;
+  jenisAgunan?: string | null;
+  instansi?: string | null;
+  bendahara?: string | null;
+  kolektibilitas?: string | null;
   perusahaanPenjamin: string;
   noSertifikatPenjaminan?: string | null;
   tglRealisasi?: string | null;
@@ -72,6 +84,18 @@ const emptyForm = () => ({
   noTelepon: '',
   subKantor: '01',
   namaAO: '',
+  noSpk: '',
+  bidangUsaha: '',
+  golKredit: '',
+  kodeRegister: '',
+  angsPerBulan: '',
+  lamaAngsuran: '36',
+  tglJatuhTempo: '',
+  sukuBunga: '',
+  jenisAgunan: '',
+  instansi: '',
+  bendahara: '',
+  kolektibilitas: '5',
   perusahaanPenjamin: 'Jamkrida',
   noSertifikatPenjaminan: '',
   tglRealisasi: '',
@@ -174,6 +198,13 @@ export default function NasabahSubrogasiClient({ userNama, userRole, initialItem
       noTelepon: deb.noTelepon || '',
       subKantor: extractSubKantorCode(deb.subKantor),
       namaAO: deb.namaAO || '',
+      bidangUsaha: deb.sektorEkonomi || prev.bidangUsaha,
+      angsPerBulan: deb.angsuranPerBulan ? String(Math.round(Number(deb.angsuranPerBulan))) : prev.angsPerBulan,
+      lamaAngsuran: deb.jangkaBulan ? String(deb.jangkaBulan) : prev.lamaAngsuran,
+      tglJatuhTempo: deb.tglJatuhTempo ? new Date(deb.tglJatuhTempo).toISOString().slice(0, 10) : prev.tglJatuhTempo,
+      sukuBunga: deb.sukuBunga !== undefined && deb.sukuBunga !== null ? String(deb.sukuBunga) : prev.sukuBunga,
+      jenisAgunan: deb.jenisJaminan || prev.jenisAgunan,
+      kolektibilitas: deb.kdKolektibilitas || prev.kolektibilitas,
       tglRealisasi: deb.tglRealisasi ? new Date(deb.tglRealisasi).toISOString().slice(0, 10) : prev.tglRealisasi,
       plafon: plafonVal ? String(plafonVal) : '',
       bakiDebetKredit: baki ? String(baki) : '',
@@ -222,6 +253,18 @@ export default function NasabahSubrogasiClient({ userNama, userRole, initialItem
       noTelepon: item.noTelepon || '',
       subKantor: item.subKantor || '01',
       namaAO: item.namaAO || '',
+      noSpk: item.noSpk || '',
+      bidangUsaha: item.bidangUsaha || '',
+      golKredit: item.golKredit || '',
+      kodeRegister: item.kodeRegister || '',
+      angsPerBulan: item.angsPerBulan ? String(Math.round(item.angsPerBulan)) : '',
+      lamaAngsuran: item.lamaAngsuran ? String(item.lamaAngsuran) : '36',
+      tglJatuhTempo: item.tglJatuhTempo ? new Date(item.tglJatuhTempo).toISOString().slice(0, 10) : '',
+      sukuBunga: item.sukuBunga !== undefined && item.sukuBunga !== null ? String(item.sukuBunga) : '',
+      jenisAgunan: item.jenisAgunan || '',
+      instansi: item.instansi || '',
+      bendahara: item.bendahara || '',
+      kolektibilitas: item.kolektibilitas || '5',
       perusahaanPenjamin: item.perusahaanPenjamin || 'Jamkrida',
       noSertifikatPenjaminan: item.noSertifikatPenjaminan || '',
       tglRealisasi: item.tglRealisasi ? new Date(item.tglRealisasi).toISOString().slice(0, 10) : '',
@@ -843,6 +886,15 @@ export default function NasabahSubrogasiClient({ userNama, userRole, initialItem
                           <Eye size={13} />
                           Detail
                         </button>
+                        <Link
+                          href={`/subrogasi/kartu/${it.id}`}
+                          className="button secondary"
+                          style={{ padding: '4px 9px', fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', gap: 4, borderColor: '#cbd5e1', color: '#1e40af', fontWeight: 700 }}
+                          title="Lihat Kartu Angsuran Asli & Subro"
+                        >
+                          <FileText size={13} />
+                          Kartu
+                        </Link>
                         {!isReadOnly && (
                           <>
                             <Link
@@ -1223,6 +1275,130 @@ export default function NasabahSubrogasiClient({ userNama, userRole, initialItem
                 </div>
               </div>
 
+              {/* Detail Tambahan untuk Kartu Angsuran */}
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14, marginBottom: 18 }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: 10 }}>
+                  Informasi Tambahan Kartu Angsuran (Check List Angsuran)
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, marginBottom: 3 }}>No. SPK</label>
+                    <input
+                      type="text"
+                      className="inputField"
+                      style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                      value={form.noSpk}
+                      onChange={(e) => setForm({ ...form, noSpk: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, marginBottom: 3 }}>Kode Register</label>
+                    <input
+                      type="text"
+                      className="inputField"
+                      style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                      value={form.kodeRegister}
+                      onChange={(e) => setForm({ ...form, kodeRegister: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, marginBottom: 3 }}>Tgl Realisasi</label>
+                    <input
+                      type="date"
+                      className="inputField"
+                      style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                      value={form.tglRealisasi}
+                      onChange={(e) => setForm({ ...form, tglRealisasi: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, marginBottom: 3 }}>Jatuh Tempo</label>
+                    <input
+                      type="date"
+                      className="inputField"
+                      style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                      value={form.tglJatuhTempo}
+                      onChange={(e) => setForm({ ...form, tglJatuhTempo: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, marginBottom: 3 }}>Lama Angs. (Bulan)</label>
+                    <input
+                      type="number"
+                      className="inputField"
+                      style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                      value={form.lamaAngsuran}
+                      onChange={(e) => setForm({ ...form, lamaAngsuran: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, marginBottom: 3 }}>Suku Bunga (%/Thn)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      className="inputField"
+                      style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                      value={form.sukuBunga}
+                      onChange={(e) => setForm({ ...form, sukuBunga: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, marginBottom: 3 }}>Angs. Per Bulan</label>
+                    <CurrencyInput value={form.angsPerBulan} onChange={(v) => setForm({ ...form, angsPerBulan: v })} className="inputField" />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, marginBottom: 3 }}>Kolektibilitas</label>
+                    <input
+                      type="text"
+                      className="inputField"
+                      style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                      value={form.kolektibilitas}
+                      onChange={(e) => setForm({ ...form, kolektibilitas: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, marginBottom: 3 }}>Bidang Usaha</label>
+                    <input
+                      type="text"
+                      className="inputField"
+                      style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                      value={form.bidangUsaha}
+                      onChange={(e) => setForm({ ...form, bidangUsaha: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, marginBottom: 3 }}>Gol. Kredit</label>
+                    <input
+                      type="text"
+                      className="inputField"
+                      style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                      value={form.golKredit}
+                      onChange={(e) => setForm({ ...form, golKredit: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, marginBottom: 3 }}>Jenis Agunan</label>
+                    <input
+                      type="text"
+                      className="inputField"
+                      style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                      value={form.jenisAgunan}
+                      onChange={(e) => setForm({ ...form, jenisAgunan: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, marginBottom: 3 }}>Instansi / Bendahara</label>
+                    <input
+                      type="text"
+                      className="inputField"
+                      style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                      value={form.instansi}
+                      onChange={(e) => setForm({ ...form, instansi: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                 <button
                   type="button"
@@ -1409,6 +1585,32 @@ export default function NasabahSubrogasiClient({ userNama, userRole, initialItem
               >
                 Tutup
               </button>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                gap: 10,
+                flexWrap: 'wrap',
+                marginBottom: 16,
+              }}
+            >
+              <Link
+                href={`/subrogasi/kartu/${detailItem.id}?jenis=ASLI`}
+                className="button"
+                style={{ padding: '7px 14px', fontSize: '0.82rem', background: '#2563eb', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              >
+                <FileText size={14} />
+                Buka Kartu Angsuran Asli
+              </Link>
+              <Link
+                href={`/subrogasi/kartu/${detailItem.id}?jenis=SUBRO`}
+                className="button"
+                style={{ padding: '7px 14px', fontSize: '0.82rem', background: '#059669', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              >
+                <FileText size={14} />
+                Buka Kartu Angsuran Subro
+              </Link>
             </div>
 
             <div
