@@ -72,6 +72,7 @@ export default function KartuAngsuranView({
 
   // Quick Payment Modal
   const [payModalOpen, setPayModalOpen] = useState(false);
+  const [payTargetJenis, setPayTargetJenis] = useState<'ASLI' | 'SUBRO'>(initialJenis);
   const [payKe, setPayKe] = useState('');
   const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
   const [payPokok, setPayPokok] = useState('');
@@ -339,13 +340,17 @@ export default function KartuAngsuranView({
   };
 
   // Quick Payment submit
-  const openPayModal = () => {
-    setPayKe(String(kartuData.paymentRows.length + 1));
+  const openPayModal = (targetJenis: 'ASLI' | 'SUBRO') => {
+    const existingForTarget = (Array.isArray(nasabah?.angsurans) ? nasabah.angsurans : []).filter(
+      (a: any) => a.jenisAngsuran === targetJenis
+    );
+    setPayTargetJenis(targetJenis);
+    setPayKe(String(existingForTarget.length + 1));
     setPayDate(new Date().toISOString().slice(0, 10));
     setPayPokok('');
     setPayBunga('');
     setPayDenda('');
-    setPayKas(jenis === 'SUBRO' ? 'R' : 'K');
+    setPayKas(targetJenis === 'SUBRO' ? 'R' : 'K');
     setPayRef('');
     setPayKet('');
     setPayModalOpen(true);
@@ -374,7 +379,7 @@ export default function KartuAngsuranView({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           nasabahSubrogasiId: nasabah.id,
-          jenisAngsuran: jenis,
+          jenisAngsuran: payTargetJenis,
           angsuranKe: payKe ? Number(payKe) : undefined,
           tanggalBayar: payDate,
           pokok: p,
@@ -388,8 +393,9 @@ export default function KartuAngsuranView({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Gagal menyimpan pembayaran.');
-      toast.success(`Pembayaran ${json.data.nomorTransaksi} tercatat di Kartu Angsuran!`);
+      toast.success(`Pembayaran ${json.data.nomorTransaksi} tercatat di Kartu Angsuran ${payTargetJenis === 'ASLI' ? 'Asli' : 'Subro'}!`);
       setPayModalOpen(false);
+      if (allowSwitchJenis) setJenis(payTargetJenis);
       if (onDataUpdated) await onDataUpdated();
     } catch (err: any) {
       toast.error(err.message || 'Gagal menyimpan pembayaran.');
@@ -613,19 +619,35 @@ export default function KartuAngsuranView({
               </button>
               <button
                 type="button"
-                onClick={openPayModal}
+                onClick={() => openPayModal('ASLI')}
                 className="button"
                 style={{
                   padding: '7px 12px',
                   fontSize: '0.8rem',
-                  background: jenis === 'ASLI' ? '#2563eb' : '#059669',
+                  background: '#2563eb',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 5,
                 }}
               >
                 <PlusCircle size={14} />
-                Catat Bayar
+                Input Angsuran Asli
+              </button>
+              <button
+                type="button"
+                onClick={() => openPayModal('SUBRO')}
+                className="button"
+                style={{
+                  padding: '7px 12px',
+                  fontSize: '0.8rem',
+                  background: '#059669',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                }}
+              >
+                <PlusCircle size={14} />
+                Input Angsuran Subro
               </button>
               <button
                 type="button"
@@ -1339,8 +1361,44 @@ export default function KartuAngsuranView({
         >
           <div className="card" style={{ maxWidth: 540, width: '100%', padding: 24 }}>
             <h3 style={{ margin: '0 0 12px 0', fontSize: '1.15rem', color: '#0f172a' }}>
-              Catat Pembayaran ({jenis === 'ASLI' ? 'Angsuran Asli' : 'Angsuran Subro'})
+              Input Angsuran ({payTargetJenis === 'ASLI' ? 'Angsuran Asli' : 'Angsuran Subro'})
             </h3>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+              <button
+                type="button"
+                onClick={() => openPayModal('ASLI')}
+                style={{
+                  flex: 1,
+                  padding: '7px 10px',
+                  borderRadius: 8,
+                  border: payTargetJenis === 'ASLI' ? '2px solid #2563eb' : '1px solid #cbd5e1',
+                  background: payTargetJenis === 'ASLI' ? '#2563eb' : 'white',
+                  color: payTargetJenis === 'ASLI' ? 'white' : '#334155',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                }}
+              >
+                Angsuran Asli
+              </button>
+              <button
+                type="button"
+                onClick={() => openPayModal('SUBRO')}
+                style={{
+                  flex: 1,
+                  padding: '7px 10px',
+                  borderRadius: 8,
+                  border: payTargetJenis === 'SUBRO' ? '2px solid #059669' : '1px solid #cbd5e1',
+                  background: payTargetJenis === 'SUBRO' ? '#059669' : 'white',
+                  color: payTargetJenis === 'SUBRO' ? 'white' : '#334155',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                }}
+              >
+                Angsuran Subro
+              </button>
+            </div>
             <form onSubmit={handleSavePayment}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 12 }}>
                 <div>

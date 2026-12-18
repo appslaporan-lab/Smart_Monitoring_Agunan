@@ -97,11 +97,13 @@ export default function AngsuranSubrogasiClient({
   const [selectedNasabahId, setSelectedNasabahId] = useState<string>(
     preselectedNasabahId ? String(preselectedNasabahId) : ''
   );
+  const [angsuranKe, setAngsuranKe] = useState('');
   const [tanggalBayar, setTanggalBayar] = useState(todayStr);
   const [pokok, setPokok] = useState('');
   const [bunga, setBunga] = useState('');
   const [denda, setDenda] = useState('');
-  const [metodeBayar, setMetodeBayar] = useState('Tunai');
+  const [metodeBayar, setMetodeBayar] = useState(isAsli ? 'Tunai' : 'Setoran Penjamin');
+  const [kasKode, setKasKode] = useState(isAsli ? 'K' : 'R');
   const [noReferensi, setNoReferensi] = useState('');
   const [keterangan, setKeterangan] = useState('');
   const [fotoBuktiUrl, setFotoBuktiUrl] = useState<string | null>(null);
@@ -238,11 +240,13 @@ export default function AngsuranSubrogasiClient({
         body: JSON.stringify({
           nasabahSubrogasiId: Number(selectedNasabahId),
           jenisAngsuran: jenis,
+          angsuranKe: angsuranKe ? Number(angsuranKe) : undefined,
           tanggalBayar,
           pokok: numPokok,
           bunga: numBunga,
           denda: numDenda,
           metodeBayar,
+          kasKode,
           noReferensi,
           keterangan,
           fotoBuktiUrl,
@@ -252,6 +256,7 @@ export default function AngsuranSubrogasiClient({
       if (!res.ok) throw new Error(json.error || 'Gagal menyimpan angsuran.');
 
       toast.success(`${labelTitle} (${json.data.nomorTransaksi}) berhasil disimpan!`);
+      setAngsuranKe('');
       setPokok('');
       setBunga('');
       setDenda('');
@@ -664,8 +669,21 @@ export default function AngsuranSubrogasiClient({
                 </div>
               )}
 
-              {/* Row 2: Tanggal, Metode, No Referensi */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 16 }}>
+              {/* Row 2: Angsuran Ke, Tanggal, Metode, Kode Kas, No Referensi */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 14, marginBottom: 16 }}>
+                <div>
+                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: 6, color: '#334155' }}>
+                    Angsuran Ke
+                  </label>
+                  <input
+                    type="number"
+                    className="inputField"
+                    placeholder="Otomatis / isi angka"
+                    value={angsuranKe}
+                    onChange={(e) => setAngsuranKe(e.target.value)}
+                  />
+                </div>
+
                 <div>
                   <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: 6, color: '#334155' }}>
                     Tanggal Bayar <span style={{ color: '#ef4444' }}>*</span>
@@ -683,12 +701,35 @@ export default function AngsuranSubrogasiClient({
                   <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: 6, color: '#334155' }}>
                     Metode Pembayaran
                   </label>
-                  <select className="inputField" value={metodeBayar} onChange={(e) => setMetodeBayar(e.target.value)}>
+                  <select
+                    className="inputField"
+                    value={metodeBayar}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setMetodeBayar(val);
+                      if (val === 'Transfer') setKasKode('T');
+                      else if (val === 'Setoran Penjamin') setKasKode('R');
+                      else if (val === 'Auto-Debet') setKasKode('A');
+                      else setKasKode('K');
+                    }}
+                  >
                     <option value="Tunai">Tunai (Loket Teller)</option>
                     <option value="Transfer">Transfer Bank</option>
                     <option value="Auto-Debet">Auto-Debet Tabungan</option>
                     <option value="Setoran Penjamin">Setoran / Klaim Penjamin</option>
                     <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: 6, color: '#334155' }}>
+                    Kode Kas (Kartu)
+                  </label>
+                  <select className="inputField" value={kasKode} onChange={(e) => setKasKode(e.target.value)}>
+                    <option value="K">K (Kas / Tunai)</option>
+                    <option value="T">T (Transfer)</option>
+                    <option value="R">R (Recovery / Subro)</option>
+                    <option value="A">A (Auto-Debet)</option>
                   </select>
                 </div>
 

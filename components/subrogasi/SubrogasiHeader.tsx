@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Scale, Users, Wallet, FileCheck2, Lock } from 'lucide-react';
+import { Scale, Users, Wallet, FileCheck2, Lock, PlusCircle } from 'lucide-react';
 
 type Props = {
   userNama: string;
@@ -16,6 +16,7 @@ export default function SubrogasiHeader({ userNama, userRole }: Props) {
 
   const navItems = [
     { href: '/subrogasi', label: 'Daftar Nasabah Subrogasi', icon: Users },
+    ...(!isReadOnly ? [{ href: '/subrogasi/input-angsuran', label: 'Input Angsuran', icon: PlusCircle }] : []),
     { href: '/subrogasi/angsuran-asli', label: 'Angsuran Asli', icon: Wallet },
     { href: '/subrogasi/angsuran-subro', label: 'Angsuran Subro', icon: FileCheck2 },
   ];

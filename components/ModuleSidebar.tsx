@@ -45,6 +45,7 @@ const MODULES: ModuleDef[] = [
 
 const MENU_CONFIG: MenuItem[] = [
   { href: '/subrogasi', label: 'Daftar Nasabah Subrogasi', roles: SUBROGASI_ROLES, icon: Users, module: 'subrogasi' },
+  { href: '/subrogasi/input-angsuran', label: 'Input Angsuran', roles: SUBROGASI_ROLES.filter((r) => r !== 'SPI'), icon: PlusCircle, module: 'subrogasi' },
   { href: '/subrogasi/angsuran-asli', label: 'Angsuran Asli', roles: SUBROGASI_ROLES, icon: Wallet, module: 'subrogasi' },
   { href: '/subrogasi/angsuran-subro', label: 'Angsuran Subro', roles: SUBROGASI_ROLES, icon: FileCheck2, module: 'subrogasi' },
   { href: '/rab', label: 'Alur Pengajuan RAB', roles: 'all', icon: FileCheck2, module: 'rab' },

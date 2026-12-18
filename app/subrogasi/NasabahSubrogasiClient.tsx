@@ -688,6 +688,14 @@ export default function NasabahSubrogasiClient({ userNama, userRole, initialItem
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {!isReadOnly && (
               <>
+                <Link
+                  href="/subrogasi/input-angsuran"
+                  className="button"
+                  style={{ background: '#7c3aed', display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', fontSize: '0.86rem' }}
+                >
+                  <PlusCircle size={16} />
+                  Input Angsuran
+                </Link>
                 <button
                   type="button"
                   onClick={openCreateModal}
