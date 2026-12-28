@@ -3,6 +3,54 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/session';
 import { logActivity } from '@/lib/audit';
 
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const currentUser = getCurrentUser();
+    if (!currentUser || currentUser.role !== 'SUPERADMIN') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const userId = parseInt(params.id, 10);
+    if (isNaN(userId)) {
+      return NextResponse.json({ error: 'Invalid User ID' }, { status: 400 });
+    }
+
+    const body = await request.json();
+    const cleanNama = typeof body.nama === 'string' ? body.nama.trim() : '';
+    if (!cleanNama) {
+      return NextResponse.json({ error: 'Nama user tidak boleh kosong.' }, { status: 400 });
+    }
+
+    const existing = await prisma.user.findUnique({ where: { id: userId } });
+    if (!existing) {
+      return NextResponse.json({ error: 'User tidak ditemukan.' }, { status: 404 });
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: { nama: cleanNama },
+    });
+
+    await logActivity({
+      userId: currentUser.id,
+      username: currentUser.username,
+      role: currentUser.role,
+      action: 'UPDATE_USER_NAME',
+      entity: 'User',
+      entityId: userId.toString(),
+      details: `Mengubah nama user ${existing.username} dari "${existing.nama}" menjadi "${cleanNama}"`,
+    });
+
+    return NextResponse.json({ success: true, data: { id: updated.id, nama: updated.nama } });
+  } catch (error: any) {
+    console.error('Error updating user name:', error);
+    return NextResponse.json({ error: 'Terjadi kesalahan sistem' }, { status: 500 });
+  }
+}
+
 export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
