@@ -64,6 +64,7 @@ export default function KpiChecklistClient({
   // Modal Tambah / Edit Kegiatan
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<DynamicActivity | null>(null);
+  const [formPeriode, setFormPeriode] = useState<PeriodeTipeKey>('HARIAN');
   const [formKegiatan, setFormKegiatan] = useState('');
   const [formUraian, setFormUraian] = useState('');
   const [formOutput, setFormOutput] = useState('');
@@ -118,7 +119,7 @@ export default function KpiChecklistClient({
         kategoriRole: kat,
         periodeTipe: per,
       });
-      const res = await fetch(`/api/kpi/checklist/items?${params.toString()}`);
+      const res = await fetch(`/api/kpi/checklist/items?${params.toString()}`, { cache: 'no-store' });
       if (!res.ok) throw new Error('Gagal memuat daftar kegiatan.');
       const data = await res.json();
       setActivities(data.items || []);
@@ -140,6 +141,7 @@ export default function KpiChecklistClient({
 
   const openAddModal = () => {
     setEditingItem(null);
+    setFormPeriode(periodeTipe);
     setFormKegiatan('');
     setFormUraian('');
     setFormOutput('');
@@ -148,6 +150,7 @@ export default function KpiChecklistClient({
 
   const openEditModal = (act: DynamicActivity) => {
     setEditingItem(act);
+    setFormPeriode(periodeTipe);
     setFormKegiatan(act.kegiatan);
     setFormUraian(act.uraian);
     setFormOutput(act.output);
@@ -169,6 +172,7 @@ export default function KpiChecklistClient({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             id: editingItem.id,
+            periodeTipe: formPeriode,
             kegiatan: formKegiatan.trim(),
             uraian: formUraian.trim(),
             output: formOutput.trim(),
@@ -176,17 +180,21 @@ export default function KpiChecklistClient({
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'Gagal memperbarui kegiatan.');
-        setActivities((prev) =>
-          prev.map((a) => (a.id === editingItem.id ? json.item : a))
-        );
-        toast.success('Kegiatan berhasil diperbarui!');
+        if (formPeriode !== periodeTipe) {
+          setPeriodeTipe(formPeriode);
+        } else {
+          setActivities((prev) =>
+            prev.map((a) => (a.id === editingItem.id ? json.item : a))
+          );
+        }
+        toast.success(`Kegiatan ${PERIODE_TIPE_META[formPeriode].label} berhasil diperbarui!`);
       } else {
         const res = await fetch('/api/kpi/checklist/items', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             kategoriRole,
-            periodeTipe,
+            periodeTipe: formPeriode,
             kegiatan: formKegiatan.trim(),
             uraian: formUraian.trim(),
             output: formOutput.trim(),
@@ -194,8 +202,12 @@ export default function KpiChecklistClient({
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'Gagal menambah kegiatan.');
-        setActivities((prev) => [...prev, json.item]);
-        toast.success('Kegiatan baru berhasil ditambahkan!');
+        if (formPeriode !== periodeTipe) {
+          setPeriodeTipe(formPeriode);
+        } else {
+          setActivities((prev) => [...prev, json.item]);
+        }
+        toast.success(`Kegiatan ${PERIODE_TIPE_META[formPeriode].label} berhasil ditambahkan!`);
       }
       setModalOpen(false);
     } catch (err: any) {
@@ -552,16 +564,36 @@ export default function KpiChecklistClient({
 
       {/* Checklist Matrix Table */}
       <div className="card" style={{ padding: 16 }}>
-        <div style={{ textAlign: 'center', marginBottom: 12 }}>
-          <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f172a' }}>
-            CEK LIST AKTIVITAS {PERIODE_TIPE_META[periodeTipe].label.toUpperCase()} –{' '}
-            {KATEGORI_ROLE_META[kategoriRole].titleSuffix}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+          <div style={{ flex: 1, textAlign: 'center' }}>
+            <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f172a' }}>
+              CEK LIST AKTIVITAS {PERIODE_TIPE_META[periodeTipe].label.toUpperCase()} –{' '}
+              {KATEGORI_ROLE_META[kategoriRole].titleSuffix}
+            </div>
+            <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: 2 }}>
+              TAHUN {tahun}
+              {(periodeTipe === 'HARIAN' || periodeTipe === 'MINGGUAN') && ` | BULAN ${BULAN_NAMES[bulan - 1].toUpperCase()}`}
+              {` | PERIODE PEMANTAUAN: ${PERIODE_TIPE_META[periodeTipe].label.toUpperCase()}`}
+            </div>
           </div>
-          <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: 2 }}>
-            TAHUN {tahun}
-            {(periodeTipe === 'HARIAN' || periodeTipe === 'MINGGUAN') && ` | BULAN ${BULAN_NAMES[bulan - 1].toUpperCase()}`}
-            {` | PERIODE PEMANTAUAN: ${PERIODE_TIPE_META[periodeTipe].label.toUpperCase()}`}
-          </div>
+          {!isReadOnly && (
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="button"
+              style={{
+                background: '#2563eb',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '7px 14px',
+                fontSize: '0.82rem',
+              }}
+            >
+              <Plus size={15} />
+              Tambah Kegiatan {PERIODE_TIPE_META[periodeTipe].label}
+            </button>
+          )}
         </div>
 
         <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: 8 }}>
@@ -577,7 +609,7 @@ export default function KpiChecklistClient({
                   OUTPUT / BUKTI KERJA
                 </th>
                 {!isReadOnly && (
-                  <th style={{ border: '1px solid #cbd5e1', padding: '8px 6px', width: 76, textAlign: 'center' }}>
+                  <th style={{ border: '1px solid #cbd5e1', padding: '8px 6px', minWidth: 122, textAlign: 'center' }}>
                     AKSI
                   </th>
                 )}
@@ -629,31 +661,43 @@ export default function KpiChecklistClient({
                           onClick={() => openEditModal(act)}
                           title="Edit kegiatan"
                           style={{
-                            border: 'none',
+                            border: '1px solid #bfdbfe',
                             background: '#eff6ff',
-                            color: '#2563eb',
+                            color: '#1d4ed8',
                             borderRadius: 6,
-                            padding: '5px 6px',
+                            padding: '4px 8px',
                             cursor: 'pointer',
                             marginRight: 4,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            fontSize: '0.74rem',
+                            fontWeight: 600,
                           }}
                         >
-                          <Pencil size={14} />
+                          <Pencil size={12} />
+                          Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteItem(act)}
                           title="Hapus kegiatan"
                           style={{
-                            border: 'none',
+                            border: '1px solid #fecaca',
                             background: '#fef2f2',
                             color: '#dc2626',
                             borderRadius: 6,
-                            padding: '5px 6px',
+                            padding: '4px 8px',
                             cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            fontSize: '0.74rem',
+                            fontWeight: 600,
                           }}
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={12} />
+                          Hapus
                         </button>
                       </td>
                     )}
@@ -749,10 +793,27 @@ export default function KpiChecklistClient({
               </button>
             </div>
             <p style={{ margin: '0 0 16px 0', fontSize: '0.82rem', color: '#64748b' }}>
-              {KATEGORI_ROLE_META[kategoriRole].titleSuffix} — Periode {PERIODE_TIPE_META[periodeTipe].label}
+              Jabatan: <strong>{KATEGORI_ROLE_META[kategoriRole].titleSuffix}</strong>
             </p>
 
             <form onSubmit={handleSaveItem} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+                  Periode Kegiatan *
+                </label>
+                <select
+                  className="inputField"
+                  value={formPeriode}
+                  onChange={(e) => setFormPeriode(e.target.value as PeriodeTipeKey)}
+                >
+                  {(Object.keys(PERIODE_TIPE_META) as PeriodeTipeKey[]).map((pKey) => (
+                    <option key={pKey} value={pKey}>
+                      Kegiatan {PERIODE_TIPE_META[pKey].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
                   Nama Kegiatan *

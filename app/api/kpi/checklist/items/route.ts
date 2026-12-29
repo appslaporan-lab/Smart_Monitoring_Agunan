@@ -139,7 +139,7 @@ export async function PUT(request: Request) {
 
   try {
     const body = await request.json();
-    const { id, kegiatan, uraian, output } = body;
+    const { id, kegiatan, uraian, output, periodeTipe } = body;
 
     if (!id || !kegiatan?.trim()) {
       return NextResponse.json(
@@ -148,9 +148,32 @@ export async function PUT(request: Request) {
       );
     }
 
+    const existing = await prisma.kpiChecklistItem.findUnique({
+      where: { id: Number(id) },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Kegiatan tidak ditemukan.' }, { status: 404 });
+    }
+
+    const targetPeriode = periodeTipe || existing.periodeTipe;
+    let nextNo = existing.no;
+
+    if (targetPeriode !== existing.periodeTipe) {
+      await ensureSeededItems(existing.kategoriRole, targetPeriode);
+      const lastItem = await prisma.kpiChecklistItem.findFirst({
+        where: { kategoriRole: existing.kategoriRole, periodeTipe: targetPeriode },
+        orderBy: { no: 'desc' },
+        select: { no: true },
+      });
+      nextNo = (lastItem?.no || 0) + 1;
+    }
+
     const updated = await prisma.kpiChecklistItem.update({
       where: { id: Number(id) },
       data: {
+        periodeTipe: targetPeriode,
+        no: nextNo,
         kegiatan: kegiatan.trim(),
         uraian: (uraian || '').trim() || '-',
         output: (output || '').trim() || '-',
@@ -158,6 +181,7 @@ export async function PUT(request: Request) {
       select: {
         id: true,
         no: true,
+        periodeTipe: true,
         kegiatan: true,
         uraian: true,
         output: true,
