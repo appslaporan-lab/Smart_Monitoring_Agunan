@@ -9,6 +9,7 @@ import {
   CHECKLIST_DATA,
   KATEGORI_ROLE_META,
   PERIODE_TIPE_META,
+  getDefaultChecklistKategori,
   getPeriodColumns,
   type KategoriRoleKey,
   type PeriodeTipeKey,
@@ -36,6 +37,7 @@ export default function KpiChecklistClient({
   initialEntries,
 }: Props) {
   const isReadOnly = currentUser.role.toUpperCase() === 'SPI';
+  const canSwitchAllRoles = ['SUPERADMIN', 'DIREKTUR', 'DIREKSI'].includes(currentUser.role.toUpperCase());
 
   const [kategoriRole, setKategoriRole] = useState<KategoriRoleKey>(defaultKategori);
   const [periodeTipe, setPeriodeTipe] = useState<PeriodeTipeKey>('HARIAN');
@@ -260,31 +262,41 @@ export default function KpiChecklistClient({
         </div>
       </div>
 
-      {/* Role Category Tabs */}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-        {(Object.keys(KATEGORI_ROLE_META) as KategoriRoleKey[]).map((key) => {
-          const meta = KATEGORI_ROLE_META[key];
-          const active = kategoriRole === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setKategoriRole(key)}
-              style={{
-                padding: '9px 16px',
-                borderRadius: 10,
-                border: active ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                background: active ? '#2563eb' : 'white',
-                color: active ? 'white' : '#334155',
-                fontWeight: 700,
-                fontSize: '0.86rem',
-                cursor: 'pointer',
-              }}
+      {/* Role Category Banner / Switcher */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 10,
+          marginBottom: 14,
+          background: '#eff6ff',
+          border: '1px solid #bfdbfe',
+          borderRadius: 12,
+          padding: '10px 16px',
+        }}
+      >
+        <div style={{ fontSize: '0.88rem', color: '#1e40af', fontWeight: 700 }}>
+          Checklist Jabatan: {KATEGORI_ROLE_META[kategoriRole].titleSuffix}
+        </div>
+        {canSwitchAllRoles && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>Lihat Jabatan Lain:</span>
+            <select
+              className="inputField"
+              style={{ width: 'auto', minWidth: 220, padding: '6px 10px', fontSize: '0.84rem', background: 'white' }}
+              value={kategoriRole}
+              onChange={(e) => setKategoriRole(e.target.value as KategoriRoleKey)}
             >
-              {meta.label}
-            </button>
-          );
-        })}
+              {(Object.keys(KATEGORI_ROLE_META) as KategoriRoleKey[]).map((key) => (
+                <option key={key} value={key}>
+                  {KATEGORI_ROLE_META[key].label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* Period Tabs + Filters */}
@@ -351,7 +363,14 @@ export default function KpiChecklistClient({
                 className="inputField"
                 style={{ width: 'auto', minWidth: 210, padding: '7px 12px', fontSize: '0.85rem' }}
                 value={selectedUserId}
-                onChange={(e) => setSelectedUserId(Number(e.target.value))}
+                onChange={(e) => {
+                  const nextId = Number(e.target.value);
+                  setSelectedUserId(nextId);
+                  const emp = usersList.find((u) => u.id === nextId);
+                  if (emp) {
+                    setKategoriRole(getDefaultChecklistKategori(emp.role));
+                  }
+                }}
               >
                 {usersList.map((u) => (
                   <option key={u.id} value={u.id}>

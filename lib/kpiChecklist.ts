@@ -1,4 +1,16 @@
-export type KategoriRoleKey = 'CS_MO' | 'KASUBAG_OPS_CABANG' | 'TELLER' | 'ADMIN_KREDIT';
+export type KategoriRoleKey =
+  | 'CS_MO'
+  | 'KASUBAG_OPS_CABANG'
+  | 'TELLER'
+  | 'ADMIN_KREDIT'
+  | 'KEPALA_KAS'
+  | 'KASUBAG_KREDIT'
+  | 'KABAG_MARKETING'
+  | 'KABAG_OPERASIONAL'
+  | 'PIMPINAN_CABANG'
+  | 'KASUBAG_REMEDIAL'
+  | 'AKUNTING_PUSAT'
+  | 'SPI';
 export type PeriodeTipeKey = 'HARIAN' | 'MINGGUAN' | 'BULANAN' | 'SEMESTERAN' | 'TAHUNAN';
 
 export type ChecklistActivity = {
@@ -13,13 +25,21 @@ export const KATEGORI_ROLE_META: Record<
   { key: KategoriRoleKey; label: string; titleSuffix: string }
 > = {
   CS_MO: { key: 'CS_MO', label: 'CS + MO', titleSuffix: 'CS + MO' },
-  KASUBAG_OPS_CABANG: {
-    key: 'KASUBAG_OPS_CABANG',
-    label: 'Kasubag Ops Cabang',
-    titleSuffix: 'KASUBAG OPERASIONAL CABANG',
-  },
   TELLER: { key: 'TELLER', label: 'Teller', titleSuffix: 'TELLER' },
   ADMIN_KREDIT: { key: 'ADMIN_KREDIT', label: 'Admin Kredit', titleSuffix: 'ADMIN KREDIT' },
+  KASUBAG_OPS_CABANG: {
+    key: 'KASUBAG_OPS_CABANG',
+    label: 'Kasubag Ops (Pusat/Cabang)',
+    titleSuffix: 'KASUBAG OPERASIONAL',
+  },
+  KEPALA_KAS: { key: 'KEPALA_KAS', label: 'Kepala Kas', titleSuffix: 'KEPALA KANTOR KAS' },
+  KASUBAG_KREDIT: { key: 'KASUBAG_KREDIT', label: 'Kasubag Kredit', titleSuffix: 'KASUBAG KREDIT' },
+  KABAG_MARKETING: { key: 'KABAG_MARKETING', label: 'Kabag Marketing', titleSuffix: 'KABAG MARKETING' },
+  KABAG_OPERASIONAL: { key: 'KABAG_OPERASIONAL', label: 'Kabag Operasional', titleSuffix: 'KABAG OPERASIONAL' },
+  PIMPINAN_CABANG: { key: 'PIMPINAN_CABANG', label: 'Pimpinan Cabang', titleSuffix: 'PIMPINAN CABANG' },
+  KASUBAG_REMEDIAL: { key: 'KASUBAG_REMEDIAL', label: 'Kasubag Remedial', titleSuffix: 'KASUBAG REMEDIAL' },
+  AKUNTING_PUSAT: { key: 'AKUNTING_PUSAT', label: 'Akunting Pusat', titleSuffix: 'AKUNTING PUSAT' },
+  SPI: { key: 'SPI', label: 'SPI', titleSuffix: 'SATUAN PENGAWAS INTERN (SPI)' },
 };
 
 export const PERIODE_TIPE_META: Record<PeriodeTipeKey, { key: PeriodeTipeKey; label: string }> = {
@@ -57,9 +77,15 @@ export function getDefaultChecklistKategori(userRole: string | null | undefined)
   const r = (userRole || '').toUpperCase();
   if (r === 'TELLER') return 'TELLER';
   if (r.includes('ADM_KREDIT')) return 'ADMIN_KREDIT';
-  if (r.includes('KASUBAG') || r.includes('KABAG_OPERASIONAL') || r === 'PIMPINAN_CABANG') {
-    return 'KASUBAG_OPS_CABANG';
-  }
+  if (r === 'KEPALA_KAS') return 'KEPALA_KAS';
+  if (r.includes('KASUBAG_KREDIT')) return 'KASUBAG_KREDIT';
+  if (r.includes('KABAG_MARKETING')) return 'KABAG_MARKETING';
+  if (r === 'KABAG_OPERASIONAL') return 'KABAG_OPERASIONAL';
+  if (r === 'PIMPINAN_CABANG') return 'PIMPINAN_CABANG';
+  if (r === 'KASUBAG_REMEDIAL') return 'KASUBAG_REMEDIAL';
+  if (r === 'AKUNTING_PUSAT') return 'AKUNTING_PUSAT';
+  if (r === 'SPI') return 'SPI';
+  if (r.includes('KASUBAG')) return 'KASUBAG_OPS_CABANG';
   return 'CS_MO';
 }
 
@@ -231,6 +257,203 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
       { no: 1, kegiatan: 'Penertiban arsip dan retensi', uraian: 'Melakukan inventarisasi dokumen kredit dan penataan sesuai kebijakan penyimpanan/retensi yang berlaku.', output: 'Daftar inventaris arsip' },
       { no: 2, kegiatan: 'Evaluasi kinerja administrasi kredit', uraian: 'Mengevaluasi akurasi, ketepatan waktu, kelengkapan dokumen dan kualitas layanan internal.', output: 'Evaluasi tahunan' },
       { no: 3, kegiatan: 'Rencana kerja dan pengembangan prosedur', uraian: 'Menyusun kebutuhan aktivitas dan usulan pengembangan prosedur administrasi perkreditan.', output: 'Rencana kerja/usulan' },
+    ],
+  },
+
+  KEPALA_KAS: {
+    HARIAN: [
+      { no: 1, kegiatan: 'Briefing dan kesiapan Kantor Kas', uraian: 'Memastikan kesiapan petugas kas (Teller/CS/MO), saldo awal kas, dan sarana layanan Kantor Kas.', output: 'Catatan briefing pagi' },
+      { no: 2, kegiatan: 'Otorisasi & verifikasi transaksi Kantor Kas', uraian: 'Melakukan verifikasi/otorisasi transaksi sesuai limit kewenangan dan bukti pendukung.', output: 'Paraf/otorisasi transaksi' },
+      { no: 3, kegiatan: 'Verifikasi RAB & pengajuan operasional', uraian: 'Memeriksa kesesuaian bukti resi transfer/setoran terhadap nomor rekening nasabah sebelum disetujui.', output: 'Log verifikasi RAB' },
+      { no: 4, kegiatan: 'Pengawasan posisi kas akhir hari', uraian: 'Memeriksa kecocokan fisik kas, voucher, mutasi sistem, dan batas aman penyimpanan kas.', output: 'Berita acara/posisi kas harian' },
+      { no: 5, kegiatan: 'Koordinasi pemasaran & penagihan AO/MO', uraian: 'Memantau aktivitas kunjungan penagihan, prospek kredit, dan penanganan keluhan nasabah di Kantor Kas.', output: 'Laporan harian Kantor Kas' },
+    ],
+    MINGGUAN: [
+      { no: 1, kegiatan: 'Review voucher & arsip transaksi mingguan', uraian: 'Memeriksa kelengkapan voucher, specimen, dan dokumen pembukaan/penutupan rekening.', output: 'Checklist pemeriksaan voucher' },
+      { no: 2, kegiatan: 'Evaluasi proyeksi kebutuhan kas', uraian: 'Menghitung kebutuhan uang tunai mingguan dan berkoordinasi dengan Kasubag Ops/Pusat.', output: 'Rekap kebutuhan kas' },
+      { no: 3, kegiatan: 'Monitoring tunggakan & collecting Kantor Kas', uraian: 'Meninjau daftar debitur menunggak dan hasil kunjungan penagihan petugas di wilayah Kantor Kas.', output: 'Rekap collecting mingguan' },
+    ],
+    BULANAN: [
+      { no: 1, kegiatan: 'Laporan kinerja & operasional Kantor Kas', uraian: 'Menyusun rekap transaksi, pertumbuhan dana, realisasi kredit, dan keluhan nasabah bulanan.', output: 'Laporan bulanan Kantor Kas' },
+      { no: 2, kegiatan: 'Evaluasi kepatuhan & APU-PPT', uraian: 'Memastikan penerapan prinsip kehati-hatian, identifikasi nasabah, dan keamanan akses sistem.', output: 'Checklist kepatuhan bulanan' },
+      { no: 3, kegiatan: 'Evaluasi target Kantor Kas', uraian: 'Membandingkan capaian dana, kredit, dan NPL Kantor Kas terhadap target bulanan.', output: 'Action plan bulanan' },
+    ],
+    SEMESTERAN: [
+      { no: 1, kegiatan: 'Pemeriksaan fisik kas & dokumen (dual custody)', uraian: 'Melakukan stock opname kas, surat berharga, dan dokumen operasional Kantor Kas.', output: 'Berita acara pemeriksaan' },
+      { no: 2, kegiatan: 'Evaluasi SDM & sarana Kantor Kas', uraian: 'Menilai kebutuhan pelatihan petugas dan kondisi sarana/perangkat TI Kantor Kas.', output: 'Usulan kebutuhan semester' },
+    ],
+    TAHUNAN: [
+      { no: 1, kegiatan: 'Penyusunan rencana kerja Kantor Kas', uraian: 'Menyusun target penghimpunan dana, penyaluran kredit, dan program layanan tahunan.', output: 'Rencana kerja tahunan' },
+      { no: 2, kegiatan: 'Evaluasi kinerja tahunan Kantor Kas', uraian: 'Menyusun laporan evaluasi pencapaian target, kualitas kredit, dan ketertiban administrasi.', output: 'Laporan evaluasi tahunan' },
+    ],
+  },
+
+  KASUBAG_KREDIT: {
+    HARIAN: [
+      { no: 1, kegiatan: 'Verifikasi berkas permohonan kredit', uraian: 'Memeriksa kelengkapan dokumen, hasil SLIK, analisa usaha, dan taksasi agunan dari MO.', output: 'Checklist verifikasi berkas' },
+      { no: 2, kegiatan: 'Verifikasi RAB wilayah Pusat/Campurdarat', uraian: 'Memeriksa kecocokan bukti resi vs rekening nasabah pada pengajuan RAB sesuai kewenangan.', output: 'Log approval RAB' },
+      { no: 3, kegiatan: 'Review analisa & komite kredit', uraian: 'Memberikan rekomendasi kelayakan kredit berdasarkan prinsip 5C dan ketentuan limit.', output: 'Lembar rekomendasi/SPPK' },
+      { no: 4, kegiatan: 'Pengawasan pencairan & pengikatan', uraian: 'Memastikan syarat pencairan dan pengikatan agunan terpenuhi sebelum dana dicairkan.', output: 'Daftar kendali pencairan' },
+    ],
+    MINGGUAN: [
+      { no: 1, kegiatan: 'Review pipeline & SLA proses kredit', uraian: 'Memantau kecepatan proses permohonan kredit dari pengajuan hingga realisasi.', output: 'Laporan pipeline kredit' },
+      { no: 2, kegiatan: 'Monitoring realisasi & kualitas awal kredit', uraian: 'Memeriksa kesesuaian penggunaan kredit dan pemantauan angsuran pertama debitur baru.', output: 'Rekap monitoring mingguan' },
+    ],
+    BULANAN: [
+      { no: 1, kegiatan: 'Evaluasi kolektibilitas & NPL kredit', uraian: 'Menganalisis pergerakan kolektibilitas (Kol 1–5) dan menyusun langkah pencegahan kredit bermasalah.', output: 'Laporan kolektibilitas bulanan' },
+      { no: 2, kegiatan: 'Rekapitulasi realisasi & portofolio kredit', uraian: 'Menyusun laporan pertumbuhan baki debet, sektor ekonomi, dan capaian target kredit.', output: 'Laporan portofolio bulanan' },
+    ],
+    SEMESTERAN: [
+      { no: 1, kegiatan: 'Review kebijakan & standar analisa kredit', uraian: 'Mengevaluasi efektivitas SOP perkreditan, limit, dan kualitas taksasi agunan.', output: 'Kajian kredit semesteran' },
+      { no: 2, kegiatan: 'Evaluasi kinerja tim AO/MO & Admin Kredit', uraian: 'Menilai kualitas berkas, akurasi analisa, dan ketertiban administrasi kredit.', output: 'Evaluasi kinerja semester' },
+    ],
+    TAHUNAN: [
+      { no: 1, kegiatan: 'Penyusunan rencana bisnis kredit tahunan', uraian: 'Menyusun proyeksi ekspansi kredit, target sektor unggulan, dan pengendalian NPL.', output: 'Rencana kerja kredit tahunan' },
+      { no: 2, kegiatan: 'Evaluasi tahunan portofolio kredit', uraian: 'Menyusun laporan komprehensif pertumbuhan kredit, kualitas aset, dan pencapaian target.', output: 'Laporan evaluasi tahunan' },
+    ],
+  },
+
+  KABAG_MARKETING: {
+    HARIAN: [
+      { no: 1, kegiatan: 'Monitoring aktivitas harian AO/MO', uraian: 'Memantau rencana kunjungan, prospek baru, dan realisasi harian seluruh petugas pemasaran.', output: 'Log aktivitas harian MO' },
+      { no: 2, kegiatan: 'Koordinasi penawaran & akuisisi nasabah', uraian: 'Membantu penyelesaian kendala lapangan dan pendampingan prospek potensial.', output: 'Catatan pendampingan' },
+      { no: 3, kegiatan: 'Review pipeline & target harian', uraian: 'Memastikan pipeline kredit dan dana berjalan sesuai target harian wilayah.', output: 'Rekap pipeline harian' },
+    ],
+    MINGGUAN: [
+      { no: 1, kegiatan: 'Rapat evaluasi mingguan tim marketing', uraian: 'Mengevaluasi capaian realisasi kredit, dana, referral, dan kendala pemasaran mingguan.', output: 'Notulen evaluasi mingguan' },
+      { no: 2, kegiatan: 'Monitoring rasio konversi prospek', uraian: 'Meninjau efektivitas tindak lanjut prospek menjadi aplikasi dan realisasi.', output: 'Laporan konversi mingguan' },
+    ],
+    BULANAN: [
+      { no: 1, kegiatan: 'Rekap ranking & pencapaian target MO', uraian: 'Menilai capaian realisasi masing-masing MO terhadap target bulanan dan menyusun pembinaan.', output: 'Laporan ranking & evaluasi MO' },
+      { no: 2, kegiatan: 'Analisis pasar & strategi promosi', uraian: 'Mengevaluasi efektivitas program pemasaran, suku bunga kompetitor, dan peluang segmen baru.', output: 'Laporan pemasaran bulanan' },
+    ],
+    SEMESTERAN: [
+      { no: 1, kegiatan: 'Evaluasi kinerja pemasaran semester', uraian: 'Menilai pertumbuhan portofolio dana & kredit serta retensi nasabah potensial.', output: 'Laporan evaluasi semester' },
+      { no: 2, kegiatan: 'Pengembangan kompetensi tim pemasaran', uraian: 'Menyusun program pelatihan teknik negosiasi, analisa awal, dan cross-selling.', output: 'Rencana pelatihan' },
+    ],
+    TAHUNAN: [
+      { no: 1, kegiatan: 'Penyusunan strategi & target pemasaran tahunan', uraian: 'Menetapkan target ekspansi kredit/dana per wilayah dan rencana kerja tim marketing.', output: 'Rencana kerja pemasaran' },
+      { no: 2, kegiatan: 'Evaluasi tahunan pencapaian bisnis', uraian: 'Menyusun laporan realisasi target tahunan, pangsa pasar, dan rekomendasi tahun berikutnya.', output: 'Laporan evaluasi tahunan' },
+    ],
+  },
+
+  KABAG_OPERASIONAL: {
+    HARIAN: [
+      { no: 1, kegiatan: 'Pengawasan operasional Pusat & Cabang', uraian: 'Memantau kelancaran layanan front office, transaksi teller, dan administrasi kredit lintas kantor.', output: 'Checklist pengawasan harian' },
+      { no: 2, kegiatan: 'Pengendalian likuiditas & kas antar kantor', uraian: 'Memantau posisi kas keseluruhan, kecukupan likuiditas, dan distribusi kas antar kantor.', output: 'Laporan posisi likuiditas' },
+      { no: 3, kegiatan: 'Otorisasi transaksi & persetujuan agunan', uraian: 'Memeriksa dan menyetujui permohonan keluar/penyerahan agunan serta transaksi sesuai limit.', output: 'Log approval operasional' },
+    ],
+    MINGGUAN: [
+      { no: 1, kegiatan: 'Review kepatuhan & kontrol internal', uraian: 'Memeriksa hasil rekonsiliasi kas, transaksi koreksi, dan tindak lanjut temuan operasional.', output: 'Rekap kontrol mingguan' },
+      { no: 2, kegiatan: 'Koordinasi infrastruktur TI & keamanan', uraian: 'Memantau stabilitas sistem CBS, aplikasi monitoring, dan penanganan gangguan teknis.', output: 'Log insiden & tindak lanjut' },
+    ],
+    BULANAN: [
+      { no: 1, kegiatan: 'Review laporan operasional & keuangan', uraian: 'Memeriksa konsistensi laporan operasional bulanan seluruh kantor sebelum dilaporkan ke Direksi.', output: 'Lembar review bulanan' },
+      { no: 2, kegiatan: 'Evaluasi APU-PPT & perlindungan konsumen', uraian: 'Memantau kepatuhan pelaporan transaksi mencurigakan dan penyelesaian pengaduan nasabah.', output: 'Laporan kepatuhan bulanan' },
+    ],
+    SEMESTERAN: [
+      { no: 1, kegiatan: 'Evaluasi menyeluruh operasional BPR', uraian: 'Menilai efektivitas SOP, produktivitas SDM operasional, dan mitigasi risiko operasional.', output: 'Laporan evaluasi semester' },
+      { no: 2, kegiatan: 'Supervisi stock opname agunan & kas', uraian: 'Memastikan pelaksanaan pemeriksaan fisik agunan dan kas berjalan sesuai jadwal.', output: 'Berita acara supervisi' },
+    ],
+    TAHUNAN: [
+      { no: 1, kegiatan: 'Penyusunan rencana kerja operasional & TI', uraian: 'Menyusun rencana pengembangan sistem, sarana prasarana, dan peningkatan mutu layanan.', output: 'Rencana kerja operasional' },
+      { no: 2, kegiatan: 'Review & pembaruan SOP operasional', uraian: 'Mengevaluasi seluruh SOP operasional dan mengajukan penyempurnaan kepada Direksi.', output: 'Dokumen usulan SOP' },
+    ],
+  },
+
+  PIMPINAN_CABANG: {
+    HARIAN: [
+      { no: 1, kegiatan: 'Supervisi bisnis & operasional cabang', uraian: 'Memantau pencapaian target harian bisnis serta kelancaran operasional di kantor cabang.', output: 'Catatan supervisi harian' },
+      { no: 2, kegiatan: 'Persetujuan kredit, RAB & agunan cabang', uraian: 'Memutuskan permohonan kredit, RAB, dan pelepasan agunan sesuai batas kewenangan.', output: 'Log otorisasi/keputusan' },
+      { no: 3, kegiatan: 'Penanganan eskalasi nasabah & mitra', uraian: 'Menyelesaikan permasalahan kredit, layanan, atau koordinasi pihak eksternal di wilayah cabang.', output: 'Log penyelesaian eskalasi' },
+    ],
+    MINGGUAN: [
+      { no: 1, kegiatan: 'Rapat koordinasi pimpinan cabang', uraian: 'Mengevaluasi capaian mingguan unit marketing, operasional, dan jaringan Kantor Kas cabang.', output: 'Notulen rapat mingguan' },
+      { no: 2, kegiatan: 'Review kualitas kredit & likuiditas cabang', uraian: 'Memantau posisi tunggakan, NPL, serta kecukupan likuiditas kas cabang.', output: 'Rekap evaluasi mingguan' },
+    ],
+    BULANAN: [
+      { no: 1, kegiatan: 'Evaluasi kinerja keuangan & target cabang', uraian: 'Menganalisis laba/rugi cabang, pertumbuhan dana/kredit, dan efisiensi biaya operasional.', output: 'Laporan kinerja cabang' },
+      { no: 2, kegiatan: 'Pembinaan SDM & kepatuhan cabang', uraian: 'Menilai disiplin, produktivitas, dan kepatuhan seluruh pegawai cabang terhadap SOP.', output: 'Evaluasi SDM bulanan' },
+    ],
+    SEMESTERAN: [
+      { no: 1, kegiatan: 'Evaluasi pencapaian RBB/RKA cabang', uraian: 'Membandingkan realisasi semester terhadap RBB/RKA dan menyusun strategi percepatan.', output: 'Laporan evaluasi semester' },
+      { no: 2, kegiatan: 'Review tindak lanjut hasil audit SPI/OJK', uraian: 'Memastikan seluruh temuan pemeriksaan internal/eksternal di cabang telah ditindaklanjuti.', output: 'Status tindak lanjut audit' },
+    ],
+    TAHUNAN: [
+      { no: 1, kegiatan: 'Penyusunan RBB/RKA kantor cabang', uraian: 'Menyusun proyeksi bisnis, anggaran biaya, dan kebutuhan SDM cabang tahun berikutnya.', output: 'Dokumen usulan RBB cabang' },
+      { no: 2, kegiatan: 'Laporan pertanggungjawaban tahunan cabang', uraian: 'Menyampaikan hasil kinerja tahunan cabang secara menyeluruh kepada Direksi.', output: 'Laporan tahunan cabang' },
+    ],
+  },
+
+  KASUBAG_REMEDIAL: {
+    HARIAN: [
+      { no: 1, kegiatan: 'Monitoring daftar debitur menunggak & NPL', uraian: 'Memantau pergerakan hari tunggakan dan daftar debitur prioritas penagihan.', output: 'Daftar prioritas harian' },
+      { no: 2, kegiatan: 'Koordinasi penagihan & kunjungan lapangan', uraian: 'Mengarahkan petugas penagihan/MO dan memantau hasil kunjungan serta janji bayar debitur.', output: 'Log kunjungan & janji bayar' },
+      { no: 3, kegiatan: 'Pengelolaan klaim & angsuran subrogasi', uraian: 'Memantau proses pengajuan klaim penjaminan serta pencatatan angsuran Asli & Subro.', output: 'Update kartu subrogasi' },
+    ],
+    MINGGUAN: [
+      { no: 1, kegiatan: 'Evaluasi efektivitas penagihan mingguan', uraian: 'Menilai realisasi pembayaran dari debitur macet/menunggak dan menindaklanjuti yang ingkar janji.', output: 'Rekap recovery mingguan' },
+      { no: 2, kegiatan: 'Penyiapan surat peringatan (SP1/SP2/SP3)', uraian: 'Menerbitkan dan memantau pengiriman surat peringatan sesuai ketentuan hari tunggakan.', output: 'Register surat peringatan' },
+    ],
+    BULANAN: [
+      { no: 1, kegiatan: 'Laporan kualitas kredit & recovery NPL', uraian: 'Menyusun laporan penurunan/kenaikan NPL, hasil restrukturisasi, dan recovery subrogasi.', output: 'Laporan remedial bulanan' },
+      { no: 2, kegiatan: 'Rekonsiliasi data subrogasi & penjamin', uraian: 'Mencocokkan data klaim dan setoran recovery dengan Akunting serta perusahaan penjamin.', output: 'Berita acara rekonsiliasi' },
+    ],
+    SEMESTERAN: [
+      { no: 1, kegiatan: 'Evaluasi strategi penyelesaian kredit macet', uraian: 'Mengkaji efektivitas restrukturisasi, lelang/penjualan agunan, dan klaim penjaminan.', output: 'Kajian remedial semester' },
+      { no: 2, kegiatan: 'Review portofolio hapus buku (write-off)', uraian: 'Memantau potensi penagihan atas kredit hapus buku yang masih memiliki prospek recovery.', output: 'Daftar monitoring hapus buku' },
+    ],
+    TAHUNAN: [
+      { no: 1, kegiatan: 'Penyusunan target recovery tahunan', uraian: 'Menetapkan target penurunan NPL dan target recovery kredit bermasalah & subrogasi.', output: 'Rencana kerja remedial' },
+      { no: 2, kegiatan: 'Evaluasi tahunan penanganan NPL', uraian: 'Menyusun laporan pencapaian recovery, efisiensi penyelesaian, dan rekomendasi kebijakan.', output: 'Laporan evaluasi tahunan' },
+    ],
+  },
+
+  AKUNTING_PUSAT: {
+    HARIAN: [
+      { no: 1, kegiatan: 'Verifikasi jurnal & transaksi akuntansi', uraian: 'Memeriksa kesesuaian pembukuan transaksi harian, kas antar kantor, dan pos-pos titipan.', output: 'Checklist jurnal harian' },
+      { no: 2, kegiatan: 'Penerbitan nomor RAB wilayah Pusat', uraian: 'Memeriksa pengajuan RAB yang disetujui Checker dan menerbitkan nomor RAB resmi (RAB-PST).', output: 'Register penerbitan RAB' },
+      { no: 3, kegiatan: 'Rekonsiliasi mutasi rekening bank penampung', uraian: 'Mencocokkan mutasi rekening koran bank penampung dengan pencatatan di CBS.', output: 'Catatan rekonsiliasi bank' },
+    ],
+    MINGGUAN: [
+      { no: 1, kegiatan: 'Review pos terbuka & rekening perantara', uraian: 'Memastikan tidak ada pos gantung/titipan yang melewati batas waktu penyelesaian.', output: 'Rekap pos terbuka mingguan' },
+      { no: 2, kegiatan: 'Pemeriksaan kelengkapan bukti pembukuan', uraian: 'Memastikan seluruh jurnal memorial/koreksi dilengkapi dokumen pendukung dan otorisasi.', output: 'Checklist bukti pembukuan' },
+    ],
+    BULANAN: [
+      { no: 1, kegiatan: 'Penyusunan laporan keuangan bulanan', uraian: 'Menyusun Neraca, Laba Rugi, dan laporan keuangan konsolidasi secara akurat & tepat waktu.', output: 'Laporan keuangan bulanan' },
+      { no: 2, kegiatan: 'Pelaporan pajak & kewajiban regulator', uraian: 'Menghitung, menyetor, dan melaporkan kewajiban perpajakan serta laporan rutin OJK/BI.', output: 'Bukti lapor pajak & OJK' },
+      { no: 3, kegiatan: 'Rekonsiliasi antar kantor & subrogasi', uraian: 'Melakukan rekonsiliasi akun antar kantor, penyisihan PPAP, dan pencatatan subrogasi.', output: 'Kertas kerja rekonsiliasi' },
+    ],
+    SEMESTERAN: [
+      { no: 1, kegiatan: 'Review laporan keuangan semesteran', uraian: 'Menyiapkan data pendukung audit/publikasi laporan keuangan semesteran.', output: 'Laporan keuangan semester' },
+      { no: 2, kegiatan: 'Evaluasi kebijakan & sistem akuntansi', uraian: 'Meninjau kesesuaian pos-pos pembukuan terhadap PSAK/SAK EP dan ketentuan OJK.', output: 'Catatan evaluasi akuntansi' },
+    ],
+    TAHUNAN: [
+      { no: 1, kegiatan: 'Penyusunan laporan keuangan tahunan (Audited)', uraian: 'Menyusun laporan keuangan tahunan dan mendampingi proses audit KAP.', output: 'Laporan keuangan tahunan' },
+      { no: 2, kegiatan: 'Penutupan buku akhir tahun & retensi arsip', uraian: 'Melaksanakan proses tutup buku tahunan dan penertiban arsip dokumen akuntansi.', output: 'Berita acara tutup buku' },
+    ],
+  },
+
+  SPI: {
+    HARIAN: [
+      { no: 1, kegiatan: 'Pemantauan kepatuhan transaksi harian', uraian: 'Melakukan pemantauan (read-only) atas transaksi anomali, log aktivitas, dan kepatuhan SOP.', output: 'Catatan pemantauan harian' },
+      { no: 2, kegiatan: 'Review hasil laporan & dokumen pengawasan', uraian: 'Menelaah laporan collecting, performa kantor, RAB, dan subrogasi secara independen.', output: 'Kertas kerja review' },
+    ],
+    MINGGUAN: [
+      { no: 1, kegiatan: 'Pemeriksaan sampel (audit) mingguan', uraian: 'Melakukan uji petik dokumen kredit, voucher kas, dan otorisasi transaksi.', output: 'Kertas kerja audit mingguan' },
+      { no: 2, kegiatan: 'Monitoring tindak lanjut temuan', uraian: 'Memantau progres perbaikan atas temuan pemeriksaan sebelumnya di unit terkait.', output: 'Matriks tindak lanjut' },
+    ],
+    BULANAN: [
+      { no: 1, kegiatan: 'Laporan hasil pengawasan intern bulanan', uraian: 'Menyusun laporan hasil audit, temuan risiko, dan rekomendasi perbaikan kepada Direktur Utama.', output: 'Laporan audit bulanan' },
+      { no: 2, kegiatan: 'Evaluasi efektivitas pengendalian intern', uraian: 'Menilai kepatuhan terhadap APU-PPT, batas wewenang, dan keamanan data sistem.', output: 'Lembar evaluasi kontrol' },
+    ],
+    SEMESTERAN: [
+      { no: 1, kegiatan: 'Audit menyeluruh & stock opname agunan/kas', uraian: 'Melaksanakan pemeriksaan fisik agunan dan kas bersama unit terkait serta menyusun berita acara.', output: 'Laporan stock opname & audit' },
+      { no: 2, kegiatan: 'Laporan pelaksanaan fungsi SPI ke OJK', uraian: 'Menyusun laporan pokok-pokok hasil audit intern semesteran sesuai ketentuan regulator.', output: 'Laporan semester SPI' },
+    ],
+    TAHUNAN: [
+      { no: 1, kegiatan: 'Penyusunan Program Kerja Audit Tahunan (PKAT)', uraian: 'Menyusun rencana audit berbasis risiko untuk seluruh kantor pusat, cabang, dan kantor kas.', output: 'Dokumen PKAT' },
+      { no: 2, kegiatan: 'Evaluasi tahunan sistem pengendalian intern', uraian: 'Menyampaikan evaluasi menyeluruh efektivitas tata kelola dan manajemen risiko BPR.', output: 'Laporan tahunan SPI' },
     ],
   },
 };

@@ -50,7 +50,10 @@ export default async function KpiChecklistPage() {
     }),
     isSupervisor
       ? prisma.user.findMany({
-          where: { status: 'APPROVED' },
+          where: {
+            status: 'APPROVED',
+            role: { notIn: ['DIREKTUR'] },
+          },
           select: { id: true, nama: true, role: true, subKantor: true },
           orderBy: { nama: 'asc' },
         })
