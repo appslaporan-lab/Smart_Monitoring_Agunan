@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { ClipboardCheck, FileSpreadsheet, RefreshCw, Check, X, Lock } from 'lucide-react';
+import { ClipboardCheck, FileSpreadsheet, RefreshCw, Check, X, Lock, Plus, Pencil, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import {
@@ -17,6 +17,14 @@ import {
 
 type EntryMap = Record<string, 'CHECK' | 'CROSS'>; // key: `${kegiatanNo}_${kolomKe}`
 
+type DynamicActivity = {
+  id?: number;
+  no: number;
+  kegiatan: string;
+  uraian: string;
+  output: string;
+};
+
 type Props = {
   currentUser: { id: number; nama: string; role: string };
   isSupervisor: boolean;
@@ -25,6 +33,7 @@ type Props = {
   initialTahun: number;
   initialBulan: number;
   initialEntries: { kegiatanNo: number; kolomKe: number; status: string; catatan: string | null }[];
+  initialActivities: DynamicActivity[];
 };
 
 export default function KpiChecklistClient({
@@ -35,6 +44,7 @@ export default function KpiChecklistClient({
   initialTahun,
   initialBulan,
   initialEntries,
+  initialActivities,
 }: Props) {
   const isReadOnly = currentUser.role.toUpperCase() === 'SPI';
   const canSwitchAllRoles = ['SUPERADMIN', 'DIREKTUR', 'DIREKSI'].includes(currentUser.role.toUpperCase());
@@ -45,6 +55,19 @@ export default function KpiChecklistClient({
   const [bulan, setBulan] = useState<number>(initialBulan);
   const [selectedUserId, setSelectedUserId] = useState<number>(currentUser.id);
   const [loading, setLoading] = useState(false);
+  const [activities, setActivities] = useState<DynamicActivity[]>(
+    initialActivities.length > 0
+      ? initialActivities
+      : CHECKLIST_DATA[defaultKategori]?.HARIAN || []
+  );
+
+  // Modal Tambah / Edit Kegiatan
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<DynamicActivity | null>(null);
+  const [formKegiatan, setFormKegiatan] = useState('');
+  const [formUraian, setFormUraian] = useState('');
+  const [formOutput, setFormOutput] = useState('');
+  const [savingItem, setSavingItem] = useState(false);
 
   const [entriesMap, setEntriesMap] = useState<EntryMap>(() => {
     const map: EntryMap = {};
@@ -89,14 +112,119 @@ export default function KpiChecklistClient({
     }
   };
 
+  const fetchItems = async (kat = kategoriRole, per = periodeTipe) => {
+    try {
+      const params = new URLSearchParams({
+        kategoriRole: kat,
+        periodeTipe: per,
+      });
+      const res = await fetch(`/api/kpi/checklist/items?${params.toString()}`);
+      if (!res.ok) throw new Error('Gagal memuat daftar kegiatan.');
+      const data = await res.json();
+      setActivities(data.items || []);
+    } catch (err: any) {
+      toast.error(err.message || 'Gagal memuat daftar kegiatan.');
+      setActivities(CHECKLIST_DATA[kat]?.[per] || []);
+    }
+  };
+
+  useEffect(() => {
+    fetchItems(kategoriRole, periodeTipe);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kategoriRole, periodeTipe]);
+
   useEffect(() => {
     fetchEntries(selectedUserId, kategoriRole, periodeTipe, tahun, bulan);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedUserId, kategoriRole, periodeTipe, tahun, bulan]);
 
-  const activities = useMemo(() => {
-    return CHECKLIST_DATA[kategoriRole]?.[periodeTipe] || [];
-  }, [kategoriRole, periodeTipe]);
+  const openAddModal = () => {
+    setEditingItem(null);
+    setFormKegiatan('');
+    setFormUraian('');
+    setFormOutput('');
+    setModalOpen(true);
+  };
+
+  const openEditModal = (act: DynamicActivity) => {
+    setEditingItem(act);
+    setFormKegiatan(act.kegiatan);
+    setFormUraian(act.uraian);
+    setFormOutput(act.output);
+    setModalOpen(true);
+  };
+
+  const handleSaveItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formKegiatan.trim()) {
+      toast.error('Nama kegiatan wajib diisi.');
+      return;
+    }
+
+    setSavingItem(true);
+    try {
+      if (editingItem?.id) {
+        const res = await fetch('/api/kpi/checklist/items', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: editingItem.id,
+            kegiatan: formKegiatan.trim(),
+            uraian: formUraian.trim(),
+            output: formOutput.trim(),
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Gagal memperbarui kegiatan.');
+        setActivities((prev) =>
+          prev.map((a) => (a.id === editingItem.id ? json.item : a))
+        );
+        toast.success('Kegiatan berhasil diperbarui!');
+      } else {
+        const res = await fetch('/api/kpi/checklist/items', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            kategoriRole,
+            periodeTipe,
+            kegiatan: formKegiatan.trim(),
+            uraian: formUraian.trim(),
+            output: formOutput.trim(),
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Gagal menambah kegiatan.');
+        setActivities((prev) => [...prev, json.item]);
+        toast.success('Kegiatan baru berhasil ditambahkan!');
+      }
+      setModalOpen(false);
+    } catch (err: any) {
+      toast.error(err.message || 'Terjadi kesalahan.');
+    } finally {
+      setSavingItem(false);
+    }
+  };
+
+  const handleDeleteItem = async (act: DynamicActivity) => {
+    if (!act.id) {
+      toast.error('Data kegiatan belum tersinkron. Silakan muat ulang.');
+      return;
+    }
+    const ok = window.confirm(`Hapus kegiatan "${act.kegiatan}" dari checklist ini?`);
+    if (!ok) return;
+
+    try {
+      const res = await fetch(`/api/kpi/checklist/items?id=${act.id}`, {
+        method: 'DELETE',
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal menghapus kegiatan.');
+      setActivities((prev) => prev.filter((a) => a.id !== act.id));
+      toast.success('Kegiatan berhasil dihapus.');
+    } catch (err: any) {
+      toast.error(err.message || 'Gagal menghapus kegiatan.');
+    }
+  };
 
   const periodCols = useMemo(() => {
     return getPeriodColumns(periodeTipe, tahun);
@@ -179,13 +307,13 @@ export default function KpiChecklistClient({
       ['NO', 'KEGIATAN', 'URAIAN PELAKSANAAN / STANDAR MINIMUM', 'OUTPUT / BUKTI KERJA', ...periodCols.map((c) => c.label)],
     ];
 
-    for (const act of activities) {
+    activities.forEach((act, idx) => {
       const rowCells = periodCols.map((c) => {
         const st = entriesMap[`${act.no}_${c.key}`];
         return st === 'CHECK' ? '√' : st === 'CROSS' ? 'X' : '';
       });
-      aoa.push([act.no, act.kegiatan, act.uraian, act.output, ...rowCells]);
-    }
+      aoa.push([idx + 1, act.kegiatan, act.uraian, act.output, ...rowCells]);
+    });
 
     aoa.push([]);
     aoa.push([
@@ -241,6 +369,17 @@ export default function KpiChecklistClient({
               Mode Lihat Saja (SPI)
             </span>
           )}
+          {!isReadOnly && (
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="button"
+              style={{ background: '#2563eb', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px', fontSize: '0.85rem' }}
+            >
+              <Plus size={16} />
+              Tambah Kegiatan
+            </button>
+          )}
           <button
             type="button"
             onClick={handleExportExcel}
@@ -252,7 +391,10 @@ export default function KpiChecklistClient({
           </button>
           <button
             type="button"
-            onClick={() => fetchEntries()}
+            onClick={() => {
+              fetchItems();
+              fetchEntries();
+            }}
             disabled={loading}
             className="button secondary"
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', fontSize: '0.85rem' }}
@@ -434,6 +576,11 @@ export default function KpiChecklistClient({
                 <th style={{ border: '1px solid #cbd5e1', padding: '8px 10px', minWidth: 160, textAlign: 'left' }}>
                   OUTPUT / BUKTI KERJA
                 </th>
+                {!isReadOnly && (
+                  <th style={{ border: '1px solid #cbd5e1', padding: '8px 6px', width: 76, textAlign: 'center' }}>
+                    AKSI
+                  </th>
+                )}
                 {periodCols.map((col) => (
                   <th
                     key={col.key}
@@ -451,20 +598,65 @@ export default function KpiChecklistClient({
               </tr>
             </thead>
             <tbody>
-              {activities.map((act) => (
-                <tr key={act.no} style={{ background: 'white' }}>
-                  <td style={{ border: '1px solid #e2e8f0', padding: '8px 6px', textAlign: 'center', fontWeight: 700 }}>
-                    {act.no}
+              {activities.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={4 + (isReadOnly ? 0 : 1) + periodCols.length}
+                    style={{ padding: 24, textAlign: 'center', color: '#64748b' }}
+                  >
+                    Belum ada kegiatan pada checklist ini.
                   </td>
-                  <td style={{ border: '1px solid #e2e8f0', padding: '8px 10px', fontWeight: 600, color: '#0f172a' }}>
-                    {act.kegiatan}
-                  </td>
-                  <td style={{ border: '1px solid #e2e8f0', padding: '8px 10px', color: '#334155', lineHeight: 1.4 }}>
-                    {act.uraian}
-                  </td>
-                  <td style={{ border: '1px solid #e2e8f0', padding: '8px 10px', color: '#475569' }}>
-                    {act.output}
-                  </td>
+                </tr>
+              ) : (
+                activities.map((act, idx) => (
+                  <tr key={act.id ?? act.no} style={{ background: 'white' }}>
+                    <td style={{ border: '1px solid #e2e8f0', padding: '8px 6px', textAlign: 'center', fontWeight: 700 }}>
+                      {idx + 1}
+                    </td>
+                    <td style={{ border: '1px solid #e2e8f0', padding: '8px 10px', fontWeight: 600, color: '#0f172a' }}>
+                      {act.kegiatan}
+                    </td>
+                    <td style={{ border: '1px solid #e2e8f0', padding: '8px 10px', color: '#334155', lineHeight: 1.4 }}>
+                      {act.uraian}
+                    </td>
+                    <td style={{ border: '1px solid #e2e8f0', padding: '8px 10px', color: '#475569' }}>
+                      {act.output}
+                    </td>
+                    {!isReadOnly && (
+                      <td style={{ border: '1px solid #e2e8f0', padding: '4px 6px', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(act)}
+                          title="Edit kegiatan"
+                          style={{
+                            border: 'none',
+                            background: '#eff6ff',
+                            color: '#2563eb',
+                            borderRadius: 6,
+                            padding: '5px 6px',
+                            cursor: 'pointer',
+                            marginRight: 4,
+                          }}
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteItem(act)}
+                          title="Hapus kegiatan"
+                          style={{
+                            border: 'none',
+                            background: '#fef2f2',
+                            color: '#dc2626',
+                            borderRadius: 6,
+                            padding: '5px 6px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </td>
+                    )}
                   {periodCols.map((col) => {
                     const status = entriesMap[`${act.no}_${col.key}`] || '';
                     return (
@@ -509,7 +701,8 @@ export default function KpiChecklistClient({
                     );
                   })}
                 </tr>
-              ))}
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -518,6 +711,111 @@ export default function KpiChecklistClient({
           Petunjuk: Isi tanda √ pada periode kegiatan telah dilaksanakan, X jika belum/tidak terlaksana, dan lengkapi catatan/bukti kerja pada dokumen pendukung.
         </div>
       </div>
+
+      {/* Modal Tambah / Edit Kegiatan */}
+      {modalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: 'white',
+              borderRadius: 14,
+              width: '100%',
+              maxWidth: 540,
+              padding: 24,
+              boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>
+                {editingItem ? 'Edit Kegiatan Checklist' : 'Tambah Kegiatan Checklist'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <p style={{ margin: '0 0 16px 0', fontSize: '0.82rem', color: '#64748b' }}>
+              {KATEGORI_ROLE_META[kategoriRole].titleSuffix} — Periode {PERIODE_TIPE_META[periodeTipe].label}
+            </p>
+
+            <form onSubmit={handleSaveItem} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+                  Nama Kegiatan *
+                </label>
+                <input
+                  type="text"
+                  className="inputField"
+                  value={formKegiatan}
+                  onChange={(e) => setFormKegiatan(e.target.value)}
+                  placeholder="Contoh: Pemeriksaan berkas kredit harian"
+                  required
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+                  Uraian Pelaksanaan / Standar Minimum
+                </label>
+                <textarea
+                  className="inputField"
+                  rows={3}
+                  value={formUraian}
+                  onChange={(e) => setFormUraian(e.target.value)}
+                  placeholder="Jelaskan standar pelaksanaan kegiatan..."
+                  style={{ resize: 'vertical' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+                  Output / Bukti Kerja
+                </label>
+                <input
+                  type="text"
+                  className="inputField"
+                  value={formOutput}
+                  onChange={(e) => setFormOutput(e.target.value)}
+                  placeholder="Contoh: Register / Laporan harian"
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="button secondary"
+                  disabled={savingItem}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="button"
+                  style={{ background: '#2563eb' }}
+                  disabled={savingItem}
+                >
+                  {savingItem ? 'Menyimpan...' : editingItem ? 'Simpan Perubahan' : 'Tambah Kegiatan'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

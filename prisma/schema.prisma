@@ -699,3 +699,19 @@ model KpiChecklistEntry {
   @@unique([userId, kategoriRole, periodeTipe, tahun, bulan, kegiatanNo, kolomKe])
   @@index([userId, kategoriRole, periodeTipe, tahun, bulan])
 }
+
+model KpiChecklistItem {
+  id           Int      @id @default(autoincrement())
+  kategoriRole String
+  periodeTipe  String
+  no           Int
+  kegiatan     String
+  uraian       String   @db.Text
+  output       String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([kategoriRole, periodeTipe, no])
+  @@index([kategoriRole, periodeTipe, isActive])
+}

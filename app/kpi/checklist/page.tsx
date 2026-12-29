@@ -1,7 +1,7 @@
 import { getCurrentUser } from '@/lib/session';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { getDefaultChecklistKategori } from '@/lib/kpiChecklist';
+import { CHECKLIST_DATA, getDefaultChecklistKategori } from '@/lib/kpiChecklist';
 import KpiChecklistClient from './KpiChecklistClient';
 
 export const dynamic = 'force-dynamic';
@@ -36,7 +36,7 @@ export default async function KpiChecklistPage() {
   const tahun = now.getFullYear();
   const bulan = now.getMonth() + 1;
 
-  const [initialEntries, usersList] = await Promise.all([
+  const [initialEntries, usersList, existingItemCount] = await Promise.all([
     prisma.kpiChecklistEntry.findMany({
       where: {
         userId: user.id,
@@ -62,7 +62,34 @@ export default async function KpiChecklistPage() {
           orderBy: { nama: 'asc' },
         })
       : Promise.resolve([{ id: user.id, nama: user.nama, role: user.role, kantor: user.kantor || null, subKantor: user.subKantor || null }]),
+    prisma.kpiChecklistItem.count({
+      where: { kategoriRole: defaultKategori, periodeTipe: 'HARIAN' },
+    }),
   ]);
+
+  if (existingItemCount === 0) {
+    const defaults = CHECKLIST_DATA[defaultKategori]?.HARIAN || [];
+    if (defaults.length > 0) {
+      await prisma.kpiChecklistItem.createMany({
+        data: defaults.map((d) => ({
+          kategoriRole: defaultKategori,
+          periodeTipe: 'HARIAN',
+          no: d.no,
+          kegiatan: d.kegiatan,
+          uraian: d.uraian,
+          output: d.output,
+          isActive: true,
+        })),
+        skipDuplicates: true,
+      });
+    }
+  }
+
+  const initialActivities = await prisma.kpiChecklistItem.findMany({
+    where: { kategoriRole: defaultKategori, periodeTipe: 'HARIAN', isActive: true },
+    orderBy: { no: 'asc' },
+    select: { id: true, no: true, kegiatan: true, uraian: true, output: true },
+  });
 
   return (
     <KpiChecklistClient
@@ -73,6 +100,7 @@ export default async function KpiChecklistPage() {
       initialTahun={tahun}
       initialBulan={bulan}
       initialEntries={initialEntries}
+      initialActivities={initialActivities}
     />
   );
 }
