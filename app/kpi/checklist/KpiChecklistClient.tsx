@@ -3,7 +3,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { ClipboardCheck, FileSpreadsheet, RefreshCw, Check, X, Lock, Plus, Pencil, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import * as XLSX from 'xlsx';
 import {
   BULAN_NAMES,
   CHECKLIST_DATA,
@@ -304,43 +303,35 @@ export default function KpiChecklistClient({
 
   const selectedUserObj = usersList.find((u) => u.id === selectedUserId);
 
-  const handleExportExcel = () => {
-    const katMeta = KATEGORI_ROLE_META[kategoriRole];
-    const perMeta = PERIODE_TIPE_META[periodeTipe];
-    const title = `CEK LIST AKTIVITAS ${perMeta.label.toUpperCase()} – ${katMeta.titleSuffix}`;
-    const subtitle =
-      periodeTipe === 'HARIAN' || periodeTipe === 'MINGGUAN'
-        ? `TAHUN ${tahun} | BULAN ${BULAN_NAMES[bulan - 1].toUpperCase()} | PERIODE PEMANTAUAN: ${perMeta.label.toUpperCase()}`
-        : `TAHUN ${tahun} | PERIODE PEMANTAUAN: ${perMeta.label.toUpperCase()}`;
-
-    const aoa: any[][] = [
-      [title],
-      [subtitle],
-      ['NO', 'KEGIATAN', 'URAIAN PELAKSANAAN / STANDAR MINIMUM', 'OUTPUT / BUKTI KERJA', ...periodCols.map((c) => c.label)],
-    ];
-
-    activities.forEach((act, idx) => {
-      const rowCells = periodCols.map((c) => {
-        const st = entriesMap[`${act.no}_${c.key}`];
-        return st === 'CHECK' ? '√' : st === 'CROSS' ? 'X' : '';
+  const handleExportExcel = async () => {
+    try {
+      const params = new URLSearchParams({
+        userId: String(selectedUserId),
+        kategoriRole,
+        periodeTipe,
+        tahun: String(tahun),
+        bulan: String(bulan),
       });
-      aoa.push([idx + 1, act.kegiatan, act.uraian, act.output, ...rowCells]);
-    });
-
-    aoa.push([]);
-    aoa.push([
-      'Petunjuk: Isi tanda √ pada periode kegiatan telah dilaksanakan, X jika belum/tidak terlaksana, dan lengkapi catatan/bukti kerja pada dokumen pendukung.',
-    ]);
-    aoa.push([]);
-    aoa.push(['Petugas/Pelaksana,', '', '', '', 'Mengetahui,']);
-    aoa.push([]);
-    aoa.push([`(${selectedUserObj?.nama || currentUser.nama})`, '', '', '', '(........................................)']);
-
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, perMeta.label);
-    XLSX.writeFile(wb, `CekList_Aktivitas_${perMeta.label}_${katMeta.key}_${tahun}.xlsx`);
-    toast.success('File Excel berhasil diunduh!');
+      const res = await fetch(`/api/kpi/checklist/export?${params.toString()}`);
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error || 'Gagal mengekspor file Excel.');
+      }
+      const blob = await res.blob();
+      const katMeta = KATEGORI_ROLE_META[kategoriRole];
+      const perMeta = PERIODE_TIPE_META[periodeTipe];
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CekList_Aktivitas_${perMeta.label}_${katMeta.key}_${tahun}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success('File Excel (F4 Landscape) berhasil diunduh!');
+    } catch (err: any) {
+      toast.error(err.message || 'Gagal mengekspor Excel.');
+    }
   };
 
   return (

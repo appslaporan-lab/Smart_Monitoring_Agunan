@@ -21,6 +21,7 @@
     "bcryptjs": "^2.4.3",
     "canvg": "^4.0.0",
     "date-fns": "2.30.0",
+    "exceljs": "^4.4.0",
     "html2canvas": "^1.4.1",
     "iconv-lite": "^0.7.3",
     "idb-keyval": "^6.3.0",
