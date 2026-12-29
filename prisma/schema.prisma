@@ -147,6 +147,8 @@ model User {
   activityLogs       ActivityLog[]
   notifications      Notification[]
   kpiChecklistEntries KpiChecklistEntry[]
+  absensiLogs         AbsensiLog[]
+  pengajuanCutis      PengajuanCuti[]
 }
 
 enum UserStatus {
@@ -714,4 +716,71 @@ model KpiChecklistItem {
 
   @@unique([kategoriRole, periodeTipe, no])
   @@index([kategoriRole, periodeTipe, isActive])
+}
+
+model AbsensiLokasiKantor {
+  id          Int      @id @default(autoincrement())
+  kodeKantor  String   @unique
+  namaKantor  String
+  alamat      String?
+  latitude    Float
+  longitude   Float
+  radiusMeter Int      @default(100)
+  jamMasuk    String   @default("07:30")
+  jamPulang   String   @default("16:00")
+  isActive    Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+}
+
+model AbsensiLog {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tanggal         String
+  tipe            String
+  waktuServer     DateTime @default(now())
+  statusKehadiran String
+  latitude        Float
+  longitude       Float
+  accuracy        Float
+  jarakMeter      Float
+  lokasiKantorId  Int?
+  namaLokasi      String?
+  fotoSelfie      String?  @db.Text
+  catatan         String?  @db.Text
+  antiFakeStatus  String   @default("VERIFIED")
+  antiFakeScore   Int      @default(100)
+  antiFakeNotes   String?  @db.Text
+  ipAddress       String?
+  userAgent       String?
+  createdAt       DateTime @default(now())
+
+  @@unique([userId, tanggal, tipe])
+  @@index([tanggal])
+  @@index([userId, tanggal])
+}
+
+model PengajuanCuti {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jenisCuti       String
+  tanggalMulai    String
+  tanggalSelesai  String
+  jumlahHari      Int
+  potongTahunan   Boolean   @default(false)
+  alasan          String    @db.Text
+  lampiranUrl     String?   @db.Text
+  lampiranNama    String?
+  status          String    @default("PENDING")
+  approvedById    Int?
+  approvedByNama  String?
+  approvedAt      DateTime?
+  catatanApproval String?   @db.Text
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([userId, status])
+  @@index([status])
+  @@index([tanggalMulai])
 }

@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { 
   LogOut, Trophy, Shield, LayoutDashboard, PlusCircle, FileSpreadsheet, Users, ClipboardCheck,
   FileText, ShieldCheck, Archive, FileSignature, PackageOpen, CheckCircle2,
-  UserCog, Wallet, TrendingUp, BarChart3, Settings, Activity, FileCheck2, Scale
+  UserCog, Wallet, TrendingUp, BarChart3, Settings, Activity, FileCheck2, Scale, MapPin, CalendarDays
 , ChevronDown, ChevronRight } from 'lucide-react';
 
 type MenuItem = { href: string; label: string; roles: string[] | 'all'; icon: any; module: string; submenu?: string };
@@ -40,10 +40,15 @@ const MODULES: ModuleDef[] = [
   { key: 'performa', label: 'Performa Kantor', icon: BarChart3, pathPrefix: '/performa' },
   { key: 'rab', label: 'RAB', icon: FileCheck2, pathPrefix: '/rab' },
   { key: 'subrogasi', label: 'Subrogasi', icon: Scale, pathPrefix: '/subrogasi' },
+  { key: 'absensi', label: 'Absensi', icon: MapPin, pathPrefix: '/absensi' },
   { key: 'settings', label: 'Pengaturan', icon: Settings, pathPrefix: '/settings' },
 ];
 
 const MENU_CONFIG: MenuItem[] = [
+  { href: '/absensi', label: 'Absensi Harian (GPS)', roles: 'all', icon: MapPin, module: 'absensi' },
+  { href: '/absensi/cuti', label: 'Pengajuan & Saldo Cuti', roles: 'all', icon: CalendarDays, module: 'absensi' },
+  { href: '/absensi/rekap', label: 'Rekap & Audit Absensi', roles: 'all', icon: ClipboardCheck, module: 'absensi' },
+  { href: '/absensi/lokasi', label: 'Lokasi & Radius Kantor', roles: ['SUPERADMIN', 'KABAG_OPERASIONAL', 'DIREKTUR', 'DIREKSI'], icon: Settings, module: 'absensi' },
   { href: '/subrogasi', label: 'Daftar Nasabah Subrogasi', roles: SUBROGASI_ROLES, icon: Users, module: 'subrogasi' },
   { href: '/subrogasi/input-angsuran', label: 'Input Angsuran', roles: SUBROGASI_ROLES.filter((r) => r !== 'SPI'), icon: PlusCircle, module: 'subrogasi' },
   { href: '/subrogasi/angsuran-asli', label: 'Angsuran Asli', roles: SUBROGASI_ROLES, icon: Wallet, module: 'subrogasi' },
