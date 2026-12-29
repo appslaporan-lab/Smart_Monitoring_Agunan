@@ -385,4 +385,43 @@ export const EXTRA_CHECKLIST_DATA: Record<string, Record<PeriodeTipeKey, Checkli
       { no: 1, kegiatan: 'Evaluasi data risiko untuk penyusunan PKAT tahun berikutnya', uraian: 'Menyiapkan rekap histori temuan per kantor sebagai bahan penyusunan PKAT tahunan.', output: 'Data evaluasi risiko tahunan' },
     ],
   },
+
+  KASUBAG_OPS_PUSAT: {
+    HARIAN: [
+      { no: 1, kegiatan: 'Briefing & pembagian tugas operasional Kantor Pusat', uraian: 'Mengatur prioritas kerja CS, Teller, dan Admin Kredit Kantor Pusat serta memastikan kesiapan layanan front office & back office.', output: 'Catatan briefing harian Pusat' },
+      { no: 2, kegiatan: 'Pengawasan transaksi, otorisasi & layanan Kantor Pusat', uraian: 'Memantau seluruh aktivitas transaksi harian, melakukan otorisasi sesuai batas kewenangan, dan menangani eskalasi layanan nasabah.', output: 'Checklist pengawasan & otorisasi' },
+      { no: 3, kegiatan: 'Pengendalian likuiditas & distribusi kas Kantor Pusat', uraian: 'Memantau posisi kas brankas Pusat, kecukupan likuiditas harian, serta distribusi/pengambilan kas jaringan Kantor Kas Pusat 1 & 2.', output: 'Laporan posisi kas & likuiditas Pusat' },
+      { no: 4, kegiatan: 'Koordinasi operasional Kantor Kas wilayah Pusat 1 & 2', uraian: 'Menindaklanjuti laporan harian, kendala transaksi, dan kebutuhan operasional Kepala Kas di wilayah Pusat 1 & 2.', output: 'Log koordinasi Kantor Kas Pusat' },
+      { no: 5, kegiatan: 'Pengawasan administrasi pencairan kredit & agunan Pusat', uraian: 'Memastikan kelengkapan berkas pra-pencairan, pengikatan agunan, dan ketertiban penyimpanan dokumen agunan di brankas Pusat.', output: 'Daftar kendali pencairan & agunan' },
+      { no: 6, kegiatan: 'Review laporan operasional & voucher harian Pusat', uraian: 'Memeriksa kesesuaian voucher teller, transaksi koreksi, dan laporan akhir hari sebelum diserahterimakan ke Akunting Pusat.', output: 'Paraf review laporan harian' },
+      { no: 7, kegiatan: 'Koordinasi dengan Akunting Pusat terkait RAB & bank penampung', uraian: 'Memastikan alur penyelesaian transaksi RAB, pos titipan, dan mutasi rekening antar kantor berjalan tertib tanpa pos gantung.', output: 'Catatan koordinasi Akunting & RAB' },
+      { no: 8, kegiatan: 'Pengawasan kepatuhan APU-PPT & perlindungan konsumen', uraian: 'Memantau penerapan verifikasi CDD/KYC pada pembukaan rekening/transaksi besar serta memastikan keluhan nasabah ditangani sesuai SLA.', output: 'Catatan monitoring kepatuhan' },
+      { no: 9, kegiatan: 'Pemantauan sarana, perangkat TI & keamanan operasional Pusat', uraian: 'Berkoordinasi dengan Staf IT & Staf Umum terkait stabilitas CBS, jaringan kantor kas, CCTV, dan keamanan akses sistem.', output: 'Log pemantauan sarana & TI' },
+      { no: 10, kegiatan: 'Pelaporan operasional harian kepada Kabag Operasional', uraian: 'Menyampaikan ringkasan posisi kas, volume transaksi, pencairan kredit, keluhan, dan isu operasional penting kepada Kabag Operasional.', output: 'Laporan harian Kasubag Ops Pusat' },
+    ],
+    MINGGUAN: [
+      { no: 1, kegiatan: 'Rapat koordinasi operasional Kantor Pusat', uraian: 'Mengevaluasi kinerja mingguan CS, Teller, dan Admin Kredit Pusat serta menindaklanjuti kendala layanan.', output: 'Notulen & daftar tindak lanjut' },
+      { no: 2, kegiatan: 'Uji petik kontrol internal & transaksi koreksi', uraian: 'Melakukan sampling voucher, otorisasi transaksi, pembatalan, rekonsiliasi teller, dan kesesuaian hak akses sistem.', output: 'Kertas kerja kontrol mingguan' },
+      { no: 3, kegiatan: 'Monitoring distribusi kas & proyeksi likuiditas antar kantor', uraian: 'Meninjau tren kebutuhan uang tunai Kantor Pusat dan jaringan Kantor Kas Pusat 1 & 2 untuk minggu berikutnya.', output: 'Rekap proyeksi kas mingguan' },
+      { no: 4, kegiatan: 'Review pengaduan nasabah & ketertiban arsip', uraian: 'Menelaah penyelesaian keluhan nasabah, kelengkapan berkas CIF, dan ketertiban dokumen peminjaman agunan.', output: 'Rekap pengaduan & arsip' },
+      { no: 5, kegiatan: 'Koordinasi gangguan TI & pemeliharaan sarana', uraian: 'Mengevaluasi log insiden teknis jaringan/CBS dan memastikan tindak lanjut bersama Staf IT & Umum.', output: 'Log evaluasi insiden mingguan' },
+    ],
+    BULANAN: [
+      { no: 1, kegiatan: 'Penyusunan & review laporan operasional bulanan Pusat', uraian: 'Menghimpun dan memeriksa laporan operasional Kantor Pusat serta jaringan Kantor Kas wilayah Pusat 1 & 2.', output: 'Laporan operasional bulanan Pusat' },
+      { no: 2, kegiatan: 'Evaluasi kinerja pegawai operasional Kantor Pusat', uraian: 'Menilai akurasi transaksi, kepatuhan SOP, kecepatan layanan, dan disiplin CS, Teller, serta Admin Kredit Pusat.', output: 'Form evaluasi pegawai bulanan' },
+      { no: 3, kegiatan: 'Analisis posisi kas, likuiditas & transaksi antar kantor', uraian: 'Mengevaluasi efektivitas pengelolaan kas Pusat dan penyelesaian transaksi antar kantor bersama Akunting Pusat.', output: 'Analisis likuiditas bulanan' },
+      { no: 4, kegiatan: 'Review kepatuhan APU-PPT & layanan perlindungan konsumen', uraian: 'Memeriksa kelengkapan data KYC, pelaporan transaksi mencurigakan, dan rekap penyelesaian pengaduan nasabah.', output: 'Laporan kepatuhan bulanan' },
+      { no: 5, kegiatan: 'Pengendalian biaya operasional & kebutuhan logistik Pusat', uraian: 'Meninjau realisasi biaya rutin operasional, formulir berharga, dan kebutuhan operasional Kantor Pusat.', output: 'Rekap pengendalian biaya' },
+    ],
+    SEMESTERAN: [
+      { no: 1, kegiatan: 'Evaluasi menyeluruh efektivitas operasional Kantor Pusat', uraian: 'Menilai alur layanan, pengendalian intern, koordinasi Kantor Kas, dan mitigasi risiko operasional selama 1 semester.', output: 'Laporan evaluasi semesteran' },
+      { no: 2, kegiatan: 'Supervisi stock opname kas, surat berharga & dokumen agunan', uraian: 'Melaksanakan pemeriksaan fisik kas brankas, buku tabungan/bilyet, dan dokumen agunan dengan prinsip dual custody.', output: 'Berita acara pemeriksaan semester' },
+      { no: 3, kegiatan: 'Evaluasi kompetensi & usulan pelatihan SDM operasional', uraian: 'Memetakan kebutuhan pelatihan CS, Teller, dan Admin Kredit Pusat untuk diajukan kepada Kabag Operasional.', output: 'Matriks kebutuhan pelatihan' },
+    ],
+    TAHUNAN: [
+      { no: 1, kegiatan: 'Penyusunan rencana kerja operasional Kantor Pusat', uraian: 'Membantu Kabag Operasional menyusun program kerja peningkatan layanan, efisiensi proses, dan kebutuhan sarana tahunan.', output: 'Rencana kerja operasional Pusat' },
+      { no: 2, kegiatan: 'Review & usulan penyempurnaan SOP operasional', uraian: 'Mengusulkan pembaruan SOP layanan, kas, administrasi kredit, dan pengendalian intern sesuai perkembangan bisnis.', output: 'Usulan penyempurnaan SOP' },
+      { no: 3, kegiatan: 'Evaluasi kinerja tahunan & penertiban arsip retensi', uraian: 'Menyusun laporan evaluasi tahunan operasional Pusat dan memastikan penertiban arsip sesuai jadwal retensi.', output: 'Laporan tahunan & berita acara arsip' },
+    ],
+  },
 };

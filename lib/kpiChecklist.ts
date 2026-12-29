@@ -6,6 +6,7 @@ export type KategoriRoleKey =
   | 'CS'
   | 'MO'
   | 'FO'
+  | 'KASUBAG_OPS_PUSAT'
   | 'KASUBAG_OPS_CABANG'
   | 'TELLER'
   | 'ADMIN_KREDIT'
@@ -52,10 +53,15 @@ export const KATEGORI_ROLE_META: Record<
   STAF_AUDIT_SAF: { key: 'STAF_AUDIT_SAF', label: 'Staf Audit & SAF', titleSuffix: 'STAF AUDIT & SAF' },
   SATPAM: { key: 'SATPAM', label: 'Satpam', titleSuffix: 'SATPAM / SECURITY' },
   OB: { key: 'OB', label: 'OB (Office Boy)', titleSuffix: 'OFFICE BOY (OB)' },
+  KASUBAG_OPS_PUSAT: {
+    key: 'KASUBAG_OPS_PUSAT',
+    label: 'Kasubag Ops Pusat',
+    titleSuffix: 'KASUBAG OPERASIONAL PUSAT',
+  },
   KASUBAG_OPS_CABANG: {
     key: 'KASUBAG_OPS_CABANG',
-    label: 'Kasubag Ops (Pusat/Cabang)',
-    titleSuffix: 'KASUBAG OPERASIONAL',
+    label: 'Kasubag Ops Cabang',
+    titleSuffix: 'KASUBAG OPERASIONAL CABANG',
   },
   KEPALA_KAS: { key: 'KEPALA_KAS', label: 'Kepala Kas', titleSuffix: 'KEPALA KANTOR KAS' },
   KASUBAG_KREDIT: { key: 'KASUBAG_KREDIT', label: 'Kasubag Kredit', titleSuffix: 'KASUBAG KREDIT' },
@@ -130,7 +136,14 @@ export function getDefaultChecklistKategori(
   if (r === 'KASUBAG_REMEDIAL') return 'KASUBAG_REMEDIAL';
   if (r === 'AKUNTING_PUSAT') return 'AKUNTING_PUSAT';
   if (r === 'SPI') return 'SPI';
-  if (r.includes('KASUBAG')) return 'KASUBAG_OPS_CABANG';
+  if (r === 'KASUBAG_PUSAT') return 'KASUBAG_OPS_PUSAT';
+  if (r === 'KASUBAG_CABANG') return 'KASUBAG_OPS_CABANG';
+  if (r.includes('KASUBAG')) {
+    const isCabang =
+      (userKantor || '').toUpperCase() === 'CABANG' ||
+      getKantorGroup(userSubKantor) === 'CABANG';
+    return isCabang ? 'KASUBAG_OPS_CABANG' : 'KASUBAG_OPS_PUSAT';
+  }
   if (r === 'CS') {
     const isCabang =
       (userKantor || '').toUpperCase() === 'CABANG' ||
@@ -570,6 +583,7 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
     | 'CS'
     | 'MO'
     | 'FO'
+    | 'KASUBAG_OPS_PUSAT'
     | 'STAF_LEGAL'
     | 'SATPAM'
     | 'OB'
