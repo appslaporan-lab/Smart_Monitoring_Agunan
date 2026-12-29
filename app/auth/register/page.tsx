@@ -26,6 +26,18 @@ const roles = [
   { value: 'KASUBAG_KREDIT_CABANG', label: 'Kasubag Kredit Cabang' },
   { value: 'KABAG_MARKETING_PUSAT_1', label: 'Kabag Marketing Pusat 1' },
   { value: 'KABAG_MARKETING_PUSAT_2', label: 'Kabag Marketing Pusat 2' },
+  { value: 'AKUNTING_PUSAT', label: 'Akunting Pusat' },
+  { value: 'CS', label: 'CS (Customer Service)' },
+  { value: 'FO', label: 'FO (Funding Officer)' },
+  { value: 'STAF_LEGAL', label: 'Staf Legal' },
+  { value: 'STAF_IT', label: 'Staf IT' },
+  { value: 'STAF_UMUM', label: 'Staf Umum' },
+  { value: 'STAF_KEPATUHAN', label: 'Staf Kepatuhan' },
+  { value: 'STAF_AUDIT_SAF', label: 'Staf Audit & SAF' },
+  { value: 'KABAG_KEPATUHAN', label: 'Kabag Kepatuhan' },
+  { value: 'KABAG_AUDIT_INTERNAL_SAF', label: 'Kabag Audit Internal & SAF' },
+  { value: 'SATPAM', label: 'Satpam' },
+  { value: 'OB', label: 'OB (Office Boy)' },
 ];
 
 const kantorOptions = [

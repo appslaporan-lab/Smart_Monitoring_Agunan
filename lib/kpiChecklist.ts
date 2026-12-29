@@ -1,12 +1,27 @@
+import { getKantorGroup } from '@/lib/kantor';
+import { EXTRA_CHECKLIST_DATA } from './kpiChecklistExtra';
+
 export type KategoriRoleKey =
   | 'CS_MO'
+  | 'CS'
+  | 'MO'
+  | 'FO'
   | 'KASUBAG_OPS_CABANG'
   | 'TELLER'
   | 'ADMIN_KREDIT'
+  | 'STAF_LEGAL'
+  | 'STAF_IT'
+  | 'STAF_UMUM'
+  | 'STAF_KEPATUHAN'
+  | 'STAF_AUDIT_SAF'
+  | 'SATPAM'
+  | 'OB'
   | 'KEPALA_KAS'
   | 'KASUBAG_KREDIT'
   | 'KABAG_MARKETING'
   | 'KABAG_OPERASIONAL'
+  | 'KABAG_KEPATUHAN'
+  | 'KABAG_AUDIT_INTERNAL_SAF'
   | 'PIMPINAN_CABANG'
   | 'KASUBAG_REMEDIAL'
   | 'AKUNTING_PUSAT'
@@ -24,9 +39,19 @@ export const KATEGORI_ROLE_META: Record<
   KategoriRoleKey,
   { key: KategoriRoleKey; label: string; titleSuffix: string }
 > = {
-  CS_MO: { key: 'CS_MO', label: 'CS + MO', titleSuffix: 'CS + MO' },
+  CS_MO: { key: 'CS_MO', label: 'CS + MO (CS Cabang)', titleSuffix: 'CS + MO (CS CABANG)' },
+  CS: { key: 'CS', label: 'CS (Customer Service)', titleSuffix: 'CUSTOMER SERVICE (CS)' },
+  MO: { key: 'MO', label: 'MO (Marketing Officer)', titleSuffix: 'MARKETING OFFICER (MO)' },
+  FO: { key: 'FO', label: 'FO (Funding Officer)', titleSuffix: 'FUNDING OFFICER (FO)' },
   TELLER: { key: 'TELLER', label: 'Teller', titleSuffix: 'TELLER' },
   ADMIN_KREDIT: { key: 'ADMIN_KREDIT', label: 'Admin Kredit', titleSuffix: 'ADMIN KREDIT' },
+  STAF_LEGAL: { key: 'STAF_LEGAL', label: 'Staf Legal', titleSuffix: 'STAF LEGAL' },
+  STAF_IT: { key: 'STAF_IT', label: 'Staf IT', titleSuffix: 'STAF IT' },
+  STAF_UMUM: { key: 'STAF_UMUM', label: 'Staf Umum', titleSuffix: 'STAF UMUM' },
+  STAF_KEPATUHAN: { key: 'STAF_KEPATUHAN', label: 'Staf Kepatuhan', titleSuffix: 'STAF KEPATUHAN' },
+  STAF_AUDIT_SAF: { key: 'STAF_AUDIT_SAF', label: 'Staf Audit & SAF', titleSuffix: 'STAF AUDIT & SAF' },
+  SATPAM: { key: 'SATPAM', label: 'Satpam', titleSuffix: 'SATPAM / SECURITY' },
+  OB: { key: 'OB', label: 'OB (Office Boy)', titleSuffix: 'OFFICE BOY (OB)' },
   KASUBAG_OPS_CABANG: {
     key: 'KASUBAG_OPS_CABANG',
     label: 'Kasubag Ops (Pusat/Cabang)',
@@ -36,6 +61,12 @@ export const KATEGORI_ROLE_META: Record<
   KASUBAG_KREDIT: { key: 'KASUBAG_KREDIT', label: 'Kasubag Kredit', titleSuffix: 'KASUBAG KREDIT' },
   KABAG_MARKETING: { key: 'KABAG_MARKETING', label: 'Kabag Marketing', titleSuffix: 'KABAG MARKETING' },
   KABAG_OPERASIONAL: { key: 'KABAG_OPERASIONAL', label: 'Kabag Operasional', titleSuffix: 'KABAG OPERASIONAL' },
+  KABAG_KEPATUHAN: { key: 'KABAG_KEPATUHAN', label: 'Kabag Kepatuhan', titleSuffix: 'KABAG KEPATUHAN' },
+  KABAG_AUDIT_INTERNAL_SAF: {
+    key: 'KABAG_AUDIT_INTERNAL_SAF',
+    label: 'Kabag Audit Internal & SAF',
+    titleSuffix: 'KABAG AUDIT INTERNAL & SAF',
+  },
   PIMPINAN_CABANG: { key: 'PIMPINAN_CABANG', label: 'Pimpinan Cabang', titleSuffix: 'PIMPINAN CABANG' },
   KASUBAG_REMEDIAL: { key: 'KASUBAG_REMEDIAL', label: 'Kasubag Remedial', titleSuffix: 'KASUBAG REMEDIAL' },
   AKUNTING_PUSAT: { key: 'AKUNTING_PUSAT', label: 'Akunting Pusat', titleSuffix: 'AKUNTING PUSAT' },
@@ -73,20 +104,41 @@ export function getPeriodColumns(periode: PeriodeTipeKey, tahun: number): { key:
   }
 }
 
-export function getDefaultChecklistKategori(userRole: string | null | undefined): KategoriRoleKey {
+export function getDefaultChecklistKategori(
+  userRole: string | null | undefined,
+  userKantor?: string | null,
+  userSubKantor?: string | null
+): KategoriRoleKey {
   const r = (userRole || '').toUpperCase();
   if (r === 'TELLER') return 'TELLER';
+  if (r === 'FO') return 'FO';
+  if (r === 'STAF_LEGAL') return 'STAF_LEGAL';
+  if (r === 'STAF_IT') return 'STAF_IT';
+  if (r === 'STAF_UMUM') return 'STAF_UMUM';
+  if (r === 'STAF_KEPATUHAN') return 'STAF_KEPATUHAN';
+  if (r === 'STAF_AUDIT_SAF') return 'STAF_AUDIT_SAF';
+  if (r === 'SATPAM') return 'SATPAM';
+  if (r === 'OB') return 'OB';
   if (r.includes('ADM_KREDIT')) return 'ADMIN_KREDIT';
   if (r === 'KEPALA_KAS') return 'KEPALA_KAS';
   if (r.includes('KASUBAG_KREDIT')) return 'KASUBAG_KREDIT';
   if (r.includes('KABAG_MARKETING')) return 'KABAG_MARKETING';
   if (r === 'KABAG_OPERASIONAL') return 'KABAG_OPERASIONAL';
+  if (r === 'KABAG_KEPATUHAN') return 'KABAG_KEPATUHAN';
+  if (r === 'KABAG_AUDIT_INTERNAL_SAF') return 'KABAG_AUDIT_INTERNAL_SAF';
   if (r === 'PIMPINAN_CABANG') return 'PIMPINAN_CABANG';
   if (r === 'KASUBAG_REMEDIAL') return 'KASUBAG_REMEDIAL';
   if (r === 'AKUNTING_PUSAT') return 'AKUNTING_PUSAT';
   if (r === 'SPI') return 'SPI';
   if (r.includes('KASUBAG')) return 'KASUBAG_OPS_CABANG';
-  return 'CS_MO';
+  if (r === 'CS') {
+    const isCabang =
+      (userKantor || '').toUpperCase() === 'CABANG' ||
+      getKantorGroup(userSubKantor) === 'CABANG';
+    return isCabang ? 'CS_MO' : 'CS';
+  }
+  if (r === 'MO' || r === 'MARKETING' || r === 'AO') return 'MO';
+  return 'MO';
 }
 
 export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, ChecklistActivity[]>> = {
@@ -147,6 +199,7 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
       { no: 7, kegiatan: 'Pengendalian biaya dan sarana', uraian: 'Memantau biaya operasional, kondisi sarana, perangkat TI dan keamanan data cabang.', output: 'Catatan biaya/insiden' },
       { no: 8, kegiatan: 'Koordinasi Kantor Kas', uraian: 'Menindaklanjuti laporan/masalah operasional jaringan Kantor Kas dan berkoordinasi dengan Kepala Kantor Kas/Kasubag Marketing.', output: 'Log koordinasi' },
       { no: 9, kegiatan: 'Pelaporan kepada Kepala Cabang', uraian: 'Menyampaikan isu, posisi likuiditas, transaksi, keluhan, kredit administrasi dan tindak lanjut penting.', output: 'Laporan harian ringkas' },
+      { no: 10, kegiatan: 'Penerbitan & pengendalian RAB cabang', uraian: 'Memeriksa pengajuan RAB yang disetujui Checker wilayah cabang dan menerbitkan nomor RAB resmi (RAB-CPD).', output: 'Register penerbitan RAB cabang' },
     ],
     MINGGUAN: [
       { no: 1, kegiatan: 'Rapat koordinasi operasional', uraian: 'Mengevaluasi pekerjaan CS, Teller, Admin Kredit, kendala layanan dan tindak lanjut minggu sebelumnya.', output: 'Notulen/daftar aksi' },
@@ -192,6 +245,7 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
       { no: 7, kegiatan: 'Keamanan dan kerahasiaan', uraian: 'Menjaga specimen tanda tangan, password, boks/kunci teller dan dokumen transaksi.', output: 'Checklist keamanan' },
       { no: 8, kegiatan: 'Cross-selling dan masukan nasabah', uraian: 'Mendukung penawaran produk BPR, menampung saran nasabah dan meneruskannya kepada atasan.', output: 'Catatan referral/saran' },
       { no: 9, kegiatan: 'Penataan counter', uraian: 'Menjaga kerapian, kebersihan dan keamanan counter teller.', output: 'Checklist penutupan counter' },
+      { no: 10, kegiatan: 'Eksekusi input RAB ke CBS', uraian: 'Memproses antrean RAB yang telah terbit nomor RAB ke Core Banking System dan mencatat nomor validasi kas.', output: 'Log validasi RAB di CBS' },
     ],
     MINGGUAN: [
       { no: 1, kegiatan: 'Review transaksi dan selisih', uraian: 'Menelaah transaksi koreksi, pembatalan, transaksi tidak biasa dan selisih kas yang terjadi selama minggu berjalan.', output: 'Rekap review transaksi' },
@@ -267,6 +321,11 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
       { no: 3, kegiatan: 'Verifikasi RAB & pengajuan operasional', uraian: 'Memeriksa kesesuaian bukti resi transfer/setoran terhadap nomor rekening nasabah sebelum disetujui.', output: 'Log verifikasi RAB' },
       { no: 4, kegiatan: 'Pengawasan posisi kas akhir hari', uraian: 'Memeriksa kecocokan fisik kas, voucher, mutasi sistem, dan batas aman penyimpanan kas.', output: 'Berita acara/posisi kas harian' },
       { no: 5, kegiatan: 'Koordinasi pemasaran & penagihan AO/MO', uraian: 'Memantau aktivitas kunjungan penagihan, prospek kredit, dan penanganan keluhan nasabah di Kantor Kas.', output: 'Laporan harian Kantor Kas' },
+      { no: 6, kegiatan: 'Pengendalian mutu layanan front office', uraian: 'Memastikan kecepatan antrean, keramahan petugas, dan kepatuhan standar pelayanan di Kantor Kas.', output: 'Catatan pengawasan layanan' },
+      { no: 7, kegiatan: 'Pemeriksaan register surat berharga dana', uraian: 'Memastikan stok buku tabungan, bilyet deposito, dan formulir berharga sesuai register pemakaian.', output: 'Checklist register surat berharga' },
+      { no: 8, kegiatan: 'Pengawasan kepatuhan APU-PPT & CDD', uraian: 'Memastikan transaksi besar/tidak wajar dan pembukaan rekening baru telah memenuhi verifikasi KYC.', output: 'Catatan kepatuhan APU-PPT' },
+      { no: 9, kegiatan: 'Pemantauan sarana, TI & keamanan Kantor Kas', uraian: 'Memastikan jaringan CBS, CCTV, brankas, dan keamanan lingkungan Kantor Kas berfungsi optimal.', output: 'Checklist keamanan & sarana' },
+      { no: 10, kegiatan: 'Pelaporan posisi harian ke Cabang/Pusat', uraian: 'Menyampaikan ringkasan transaksi, saldo kas, capaian dana/kredit, dan kendala harian kepada atasan.', output: 'Laporan ringkas harian' },
     ],
     MINGGUAN: [
       { no: 1, kegiatan: 'Review voucher & arsip transaksi mingguan', uraian: 'Memeriksa kelengkapan voucher, specimen, dan dokumen pembukaan/penutupan rekening.', output: 'Checklist pemeriksaan voucher' },
@@ -294,6 +353,12 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
       { no: 2, kegiatan: 'Verifikasi RAB wilayah Pusat/Campurdarat', uraian: 'Memeriksa kecocokan bukti resi vs rekening nasabah pada pengajuan RAB sesuai kewenangan.', output: 'Log approval RAB' },
       { no: 3, kegiatan: 'Review analisa & komite kredit', uraian: 'Memberikan rekomendasi kelayakan kredit berdasarkan prinsip 5C dan ketentuan limit.', output: 'Lembar rekomendasi/SPPK' },
       { no: 4, kegiatan: 'Pengawasan pencairan & pengikatan', uraian: 'Memastikan syarat pencairan dan pengikatan agunan terpenuhi sebelum dana dicairkan.', output: 'Daftar kendali pencairan' },
+      { no: 5, kegiatan: 'Supervisi kunjungan survei & taksasi agunan', uraian: 'Memastikan hasil survei usaha dan penilaian nilai pasar/likuidasi agunan oleh MO objektif dan wajar.', output: 'Lembar review taksasi' },
+      { no: 6, kegiatan: 'Monitoring angsuran & tunggakan harian', uraian: 'Memantau daftar debitur jatuh tempo dan menunggak agar segera ditindaklanjuti oleh MO.', output: 'Daftar pantauan tunggakan' },
+      { no: 7, kegiatan: 'Koordinasi dengan Admin Kredit & Legal', uraian: 'Memastikan kelancaran pembuatan SPPK, perjanjian kredit, asuransi, dan pengikatan notaris/PPAT.', output: 'Log koordinasi akad' },
+      { no: 8, kegiatan: 'Evaluasi rasio persetujuan & penolakan kredit', uraian: 'Mencatat berkas yang disetujui, ditunda, atau ditolak beserta alasan mitigasi risikonya.', output: 'Rekap keputusan kredit harian' },
+      { no: 9, kegiatan: 'Pembinaan & pengarahan MO/AO harian', uraian: 'Memberikan arahan teknis analisa kredit dan penanganan kendala prospek di lapangan.', output: 'Catatan pembinaan MO' },
+      { no: 10, kegiatan: 'Pelaporan pipeline & realisasi kredit harian', uraian: 'Menyampaikan rekap pengajuan masuk, proses komite, dan realisasi pencairan harian kepada atasan.', output: 'Laporan harian kredit' },
     ],
     MINGGUAN: [
       { no: 1, kegiatan: 'Review pipeline & SLA proses kredit', uraian: 'Memantau kecepatan proses permohonan kredit dari pengajuan hingga realisasi.', output: 'Laporan pipeline kredit' },
@@ -318,6 +383,13 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
       { no: 1, kegiatan: 'Monitoring aktivitas harian AO/MO', uraian: 'Memantau rencana kunjungan, prospek baru, dan realisasi harian seluruh petugas pemasaran.', output: 'Log aktivitas harian MO' },
       { no: 2, kegiatan: 'Koordinasi penawaran & akuisisi nasabah', uraian: 'Membantu penyelesaian kendala lapangan dan pendampingan prospek potensial.', output: 'Catatan pendampingan' },
       { no: 3, kegiatan: 'Review pipeline & target harian', uraian: 'Memastikan pipeline kredit dan dana berjalan sesuai target harian wilayah.', output: 'Rekap pipeline harian' },
+      { no: 4, kegiatan: 'Monitoring aktivitas penghimpunan dana (FO)', uraian: 'Memantau prospek tabungan, deposito, dan perpanjangan jatuh tempo dana nasabah besar.', output: 'Log aktivitas harian FO' },
+      { no: 5, kegiatan: 'Review hasil kunjungan & collecting MO', uraian: 'Memeriksa bukti kunjungan penagihan dan janji bayar debitur pada menu Collecting Kredit.', output: 'Rekap collecting harian' },
+      { no: 6, kegiatan: 'Koordinasi promosi & penawaran produk', uraian: 'Mengarahkan materi penawaran, skema suku bunga, dan program cross-selling lintas kantor.', output: 'Catatan koordinasi promosi' },
+      { no: 7, kegiatan: 'Verifikasi awal prospek kredit potensial', uraian: 'Menelaah kelayakan awal calon debitur plafon menengah/besar sebelum diproses lebih lanjut.', output: 'Catatan telaah prospek' },
+      { no: 8, kegiatan: 'Penanganan keluhan & eskalasi nasabah bisnis', uraian: 'Menyelesaikan kendala layanan atau negosiasi kebutuhan pembiayaan/dana nasabah prioritas.', output: 'Log penyelesaian eskalasi' },
+      { no: 9, kegiatan: 'Koordinasi lintas unit (Kredit & Operasional)', uraian: 'Menyelaraskan jadwal akad, pencairan kredit, dan layanan dana bersama bagian kredit & operasional.', output: 'Log koordinasi lintas unit' },
+      { no: 10, kegiatan: 'Pelaporan capaian bisnis harian ke Direksi', uraian: 'Menyampaikan ringkasan realisasi kredit, pertumbuhan dana, dan pipeline harian kepada Direksi.', output: 'Laporan bisnis harian' },
     ],
     MINGGUAN: [
       { no: 1, kegiatan: 'Rapat evaluasi mingguan tim marketing', uraian: 'Mengevaluasi capaian realisasi kredit, dana, referral, dan kendala pemasaran mingguan.', output: 'Notulen evaluasi mingguan' },
@@ -342,6 +414,13 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
       { no: 1, kegiatan: 'Pengawasan operasional Pusat & Cabang', uraian: 'Memantau kelancaran layanan front office, transaksi teller, dan administrasi kredit lintas kantor.', output: 'Checklist pengawasan harian' },
       { no: 2, kegiatan: 'Pengendalian likuiditas & kas antar kantor', uraian: 'Memantau posisi kas keseluruhan, kecukupan likuiditas, dan distribusi kas antar kantor.', output: 'Laporan posisi likuiditas' },
       { no: 3, kegiatan: 'Otorisasi transaksi & persetujuan agunan', uraian: 'Memeriksa dan menyetujui permohonan keluar/penyerahan agunan serta transaksi sesuai limit.', output: 'Log approval operasional' },
+      { no: 4, kegiatan: 'Monitoring saldo bank penampung & RAB', uraian: 'Memantau kelancaran proses RAB dan rekonsiliasi saldo rekening bank penampung antar kantor.', output: 'Rekap monitoring RAB' },
+      { no: 5, kegiatan: 'Supervisi Admin Kredit & penyimpanan agunan', uraian: 'Memastikan ketertiban pencatatan agunan, BAST, dan batas waktu peminjaman dokumen kredit.', output: 'Checklist pengawasan agunan' },
+      { no: 6, kegiatan: 'Pengawasan ketersediaan sistem TI & jaringan', uraian: 'Berkoordinasi dengan Staf IT terkait stabilitas CBS, jaringan kantor kas, dan akses user.', output: 'Log pemantauan sistem TI' },
+      { no: 7, kegiatan: 'Pengendalian biaya & operasional umum', uraian: 'Memeriksa pengajuan biaya operasional harian dan kebutuhan logistik bersama Staf Umum.', output: 'Paraf pengendalian biaya' },
+      { no: 8, kegiatan: 'Monitoring penanganan pengaduan nasabah', uraian: 'Memastikan keluhan operasional di seluruh kantor ditangani sesuai SLA perlindungan konsumen.', output: 'Rekap eskalasi keluhan' },
+      { no: 9, kegiatan: 'Review laporan harian Kasubag Ops & Kepala Kas', uraian: 'Menelaah laporan operasional harian dan menindaklanjuti anomali atau selisih kas.', output: 'Lembar review harian' },
+      { no: 10, kegiatan: 'Pelaporan operasional harian ke Direksi', uraian: 'Menyampaikan posisi likuiditas, isu operasional, dan persetujuan penting kepada Direksi.', output: 'Laporan operasional harian' },
     ],
     MINGGUAN: [
       { no: 1, kegiatan: 'Review kepatuhan & kontrol internal', uraian: 'Memeriksa hasil rekonsiliasi kas, transaksi koreksi, dan tindak lanjut temuan operasional.', output: 'Rekap kontrol mingguan' },
@@ -366,6 +445,13 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
       { no: 1, kegiatan: 'Supervisi bisnis & operasional cabang', uraian: 'Memantau pencapaian target harian bisnis serta kelancaran operasional di kantor cabang.', output: 'Catatan supervisi harian' },
       { no: 2, kegiatan: 'Persetujuan kredit, RAB & agunan cabang', uraian: 'Memutuskan permohonan kredit, RAB, dan pelepasan agunan sesuai batas kewenangan.', output: 'Log otorisasi/keputusan' },
       { no: 3, kegiatan: 'Penanganan eskalasi nasabah & mitra', uraian: 'Menyelesaikan permasalahan kredit, layanan, atau koordinasi pihak eksternal di wilayah cabang.', output: 'Log penyelesaian eskalasi' },
+      { no: 4, kegiatan: 'Briefing & pengarahan pimpinan unit cabang', uraian: 'Mengarahkan Kasubag Ops, Kasubag Kredit, dan Kepala Kas cabang terkait prioritas kerja harian.', output: 'Catatan briefing cabang' },
+      { no: 5, kegiatan: 'Monitoring posisi kas & likuiditas cabang', uraian: 'Memastikan kecukupan kas operasional cabang dan Kantor Kas serta keamanan brankas.', output: 'Laporan posisi kas cabang' },
+      { no: 6, kegiatan: 'Pengawasan realisasi kredit & dana cabang', uraian: 'Memantau progres pencapaian target harian kredit, tabungan, dan deposito wilayah cabang.', output: 'Rekap capaian harian cabang' },
+      { no: 7, kegiatan: 'Monitoring kualitas kredit & penagihan cabang', uraian: 'Memantau daftar debitur menunggak, progres collecting, dan penanganan kredit bermasalah cabang.', output: 'Log monitoring NPL cabang' },
+      { no: 8, kegiatan: 'Pengawasan kepatuhan SOP & APU-PPT cabang', uraian: 'Memastikan seluruh transaksi, akad kredit, dan layanan cabang mematuhi SOP serta ketentuan OJK.', output: 'Catatan pengawasan kepatuhan' },
+      { no: 9, kegiatan: 'Pengendalian biaya & sarana kantor cabang', uraian: 'Memeriksa efisiensi pengeluaran harian, kedisiplinan pegawai, dan kesiapan fasilitas cabang.', output: 'Catatan pengendalian cabang' },
+      { no: 10, kegiatan: 'Pelaporan harian cabang kepada Direksi', uraian: 'Menyampaikan ringkasan kinerja, posisi likuiditas, dan isu strategis cabang kepada Direksi.', output: 'Laporan harian cabang' },
     ],
     MINGGUAN: [
       { no: 1, kegiatan: 'Rapat koordinasi pimpinan cabang', uraian: 'Mengevaluasi capaian mingguan unit marketing, operasional, dan jaringan Kantor Kas cabang.', output: 'Notulen rapat mingguan' },
@@ -390,6 +476,13 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
       { no: 1, kegiatan: 'Monitoring daftar debitur menunggak & NPL', uraian: 'Memantau pergerakan hari tunggakan dan daftar debitur prioritas penagihan.', output: 'Daftar prioritas harian' },
       { no: 2, kegiatan: 'Koordinasi penagihan & kunjungan lapangan', uraian: 'Mengarahkan petugas penagihan/MO dan memantau hasil kunjungan serta janji bayar debitur.', output: 'Log kunjungan & janji bayar' },
       { no: 3, kegiatan: 'Pengelolaan klaim & angsuran subrogasi', uraian: 'Memantau proses pengajuan klaim penjaminan serta pencatatan angsuran Asli & Subro.', output: 'Update kartu subrogasi' },
+      { no: 4, kegiatan: 'Negosiasi & restrukturisasi debitur bermasalah', uraian: 'Melakukan komunikasi/negosiasi skema penyelesaian, keringanan, atau restrukturisasi sesuai kewenangan.', output: 'Berita acara negosiasi' },
+      { no: 5, kegiatan: 'Pemantauan komitmen & janji bayar debitur', uraian: 'Memverifikasi realisasi pembayaran debitur yang telah membuat janji bayar pada jadwalnya.', output: 'Rekap realisasi janji bayar' },
+      { no: 6, kegiatan: 'Koordinasi penerbitan SP & somasi bersama Legal', uraian: 'Menyiapkan data debitur macet untuk penerbitan SP1/SP2/SP3 atau tindak lanjut hukum bersama Staf Legal.', output: 'Log koordinasi SP/somasi' },
+      { no: 7, kegiatan: 'Monitoring agunan bermasalah & rencana penjualan', uraian: 'Memantau kondisi fisik agunan debitur macet serta progres penjualan sukarela atau lelang.', output: 'Catatan status agunan macet' },
+      { no: 8, kegiatan: 'Verifikasi setoran recovery & hapus buku', uraian: 'Memastikan pembayaran angsuran kredit macet/hapus buku terbukukan dengan benar di CBS.', output: 'Bukti verifikasi setoran' },
+      { no: 9, kegiatan: 'Koordinasi dengan Kepala Kas & MO wilayah', uraian: 'Menyelaraskan strategi penagihan debitur bermasalah lintas kantor kas agar tidak tumpang tindih.', output: 'Log koordinasi penagihan' },
+      { no: 10, kegiatan: 'Pelaporan progres recovery harian', uraian: 'Menyampaikan ringkasan hasil penagihan, recovery NPL, dan kendala penyelesaian kepada atasan.', output: 'Laporan harian remedial' },
     ],
     MINGGUAN: [
       { no: 1, kegiatan: 'Evaluasi efektivitas penagihan mingguan', uraian: 'Menilai realisasi pembayaran dari debitur macet/menunggak dan menindaklanjuti yang ingkar janji.', output: 'Rekap recovery mingguan' },
@@ -414,6 +507,13 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
       { no: 1, kegiatan: 'Verifikasi jurnal & transaksi akuntansi', uraian: 'Memeriksa kesesuaian pembukuan transaksi harian, kas antar kantor, dan pos-pos titipan.', output: 'Checklist jurnal harian' },
       { no: 2, kegiatan: 'Penerbitan nomor RAB wilayah Pusat', uraian: 'Memeriksa pengajuan RAB yang disetujui Checker dan menerbitkan nomor RAB resmi (RAB-PST).', output: 'Register penerbitan RAB' },
       { no: 3, kegiatan: 'Rekonsiliasi mutasi rekening bank penampung', uraian: 'Mencocokkan mutasi rekening koran bank penampung dengan pencatatan di CBS.', output: 'Catatan rekonsiliasi bank' },
+      { no: 4, kegiatan: 'Verifikasi transaksi antar kantor (RAK)', uraian: 'Memastikan transaksi kiriman uang dan penempatan antar kantor Pusat, Cabang, dan Kas seimbang.', output: 'Checklist rekonsiliasi RAK' },
+      { no: 5, kegiatan: 'Pemeriksaan voucher & bukti kas masuk/keluar', uraian: 'Memverifikasi kelengkapan dokumen pendukung dan otorisasi atas seluruh bukti pembukuan harian.', output: 'Register verifikasi voucher' },
+      { no: 6, kegiatan: 'Pemantauan pos titipan & rekening perantara', uraian: 'Memantau mutasi akun titipan angsuran, premi asuransi, dan biaya notaris agar segera diselesaikan.', output: 'Daftar pantauan pos titipan' },
+      { no: 7, kegiatan: 'Pencatatan biaya operasional & aktiva tetap', uraian: 'Melakukan pembukuan pengeluaran biaya harian, uang muka, dan mutasi inventaris sesuai pos COA.', output: 'Jurnal biaya & aktiva' },
+      { no: 8, kegiatan: 'Pencatatan mutasi angsuran & klaim subrogasi', uraian: 'Memastikan penerimaan klaim penjaminan dan pembagian setoran subrogasi terbukukan akurat.', output: 'Jurnal & kontrol subrogasi' },
+      { no: 9, kegiatan: 'Kontrol neraca percobaan harian (Trial Balance)', uraian: 'Memeriksa keseimbangan debit-kredit neraca percobaan harian sebelum tutup hari sistem.', output: 'Printout/log trial balance' },
+      { no: 10, kegiatan: 'Pelaporan posisi keuangan harian', uraian: 'Menyampaikan ringkasan posisi kas, bank, likuiditas, dan anomali pembukuan kepada atasan.', output: 'Laporan keuangan harian' },
     ],
     MINGGUAN: [
       { no: 1, kegiatan: 'Review pos terbuka & rekening perantara', uraian: 'Memastikan tidak ada pos gantung/titipan yang melewati batas waktu penyelesaian.', output: 'Rekap pos terbuka mingguan' },
@@ -438,6 +538,14 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
     HARIAN: [
       { no: 1, kegiatan: 'Pemantauan kepatuhan transaksi harian', uraian: 'Melakukan pemantauan (read-only) atas transaksi anomali, log aktivitas, dan kepatuhan SOP.', output: 'Catatan pemantauan harian' },
       { no: 2, kegiatan: 'Review hasil laporan & dokumen pengawasan', uraian: 'Menelaah laporan collecting, performa kantor, RAB, dan subrogasi secara independen.', output: 'Kertas kerja review' },
+      { no: 3, kegiatan: 'Pemantauan transaksi kas & mutasi bank penampung', uraian: 'Memeriksa kewajaran mutasi kas besar, koreksi transaksi, dan kesesuaian saldo bank penampung.', output: 'Catatan review transaksi kas' },
+      { no: 4, kegiatan: 'Review persetujuan & pencairan kredit harian', uraian: 'Melakukan uji kesesuaian dokumen persetujuan kredit, limit wewenang, dan kelengkapan pengikatan.', output: 'Checklist review kredit' },
+      { no: 5, kegiatan: 'Pemantauan mutasi & peminjaman dokumen agunan', uraian: 'Memantau log keluar-masuk agunan agar tidak ada dokumen dipinjam melewati batas waktu SOP.', output: 'Catatan kontrol agunan' },
+      { no: 6, kegiatan: 'Verifikasi kepatuhan alur persetujuan RAB', uraian: 'Memastikan pemisahan fungsi (Maker-Checker-Signer-Teller) pada transaksi RAB berjalan sesuai aturan.', output: 'Log review segregation of duty' },
+      { no: 7, kegiatan: 'Pemantauan log aktivitas & hak akses sistem', uraian: 'Memeriksa indikasi akses tidak wajar atau perubahan data sensitif pada sistem operasional.', output: 'Catatan monitoring akses' },
+      { no: 8, kegiatan: 'Pencatatan indikasi penyimpangan / red flags', uraian: 'Mendokumentasikan temuan awal atau potensi risiko fraud untuk ditindaklanjuti pemeriksaan khusus.', output: 'Register red flags harian' },
+      { no: 9, kegiatan: 'Koordinasi tindak lanjut temuan dengan auditee', uraian: 'Memantau progres perbaikan atas rekomendasi audit yang sedang berjalan di unit kerja terkait.', output: 'Log progres tindak lanjut' },
+      { no: 10, kegiatan: 'Pelaporan ringkas pengawasan harian', uraian: 'Menyampaikan catatan pengawasan independen dan isu risiko penting kepada Kabag Audit/Direktur Utama.', output: 'Laporan harian SPI' },
     ],
     MINGGUAN: [
       { no: 1, kegiatan: 'Pemeriksaan sampel (audit) mingguan', uraian: 'Melakukan uji petik dokumen kredit, voucher kas, dan otorisasi transaksi.', output: 'Kertas kerja audit mingguan' },
@@ -456,4 +564,20 @@ export const CHECKLIST_DATA: Record<KategoriRoleKey, Record<PeriodeTipeKey, Chec
       { no: 2, kegiatan: 'Evaluasi tahunan sistem pengendalian intern', uraian: 'Menyampaikan evaluasi menyeluruh efektivitas tata kelola dan manajemen risiko BPR.', output: 'Laporan tahunan SPI' },
     ],
   },
+
+  ...(EXTRA_CHECKLIST_DATA as unknown as Pick<
+    Record<KategoriRoleKey, Record<PeriodeTipeKey, ChecklistActivity[]>>,
+    | 'CS'
+    | 'MO'
+    | 'FO'
+    | 'STAF_LEGAL'
+    | 'SATPAM'
+    | 'OB'
+    | 'KABAG_KEPATUHAN'
+    | 'KABAG_AUDIT_INTERNAL_SAF'
+    | 'STAF_IT'
+    | 'STAF_UMUM'
+    | 'STAF_KEPATUHAN'
+    | 'STAF_AUDIT_SAF'
+  >),
 };

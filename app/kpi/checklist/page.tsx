@@ -12,6 +12,9 @@ const SUPERVISOR_ROLES = [
   'DIREKSI',
   'SPI',
   'KABAG_OPERASIONAL',
+  'KABAG_MARKETING',
+  'KABAG_KEPATUHAN',
+  'KABAG_AUDIT_INTERNAL_SAF',
   'PIMPINAN_CABANG',
   'KEPALA_KAS',
   'KASUBAG_PUSAT',
@@ -20,6 +23,7 @@ const SUPERVISOR_ROLES = [
   'KASUBAG_KREDIT_PUSAT_1',
   'KASUBAG_KREDIT_PUSAT_2',
   'KASUBAG_KREDIT_CABANG',
+  'KASUBAG_REMEDIAL',
 ];
 
 export default async function KpiChecklistPage() {
@@ -27,7 +31,7 @@ export default async function KpiChecklistPage() {
   if (!user) redirect('/auth/login');
 
   const isSupervisor = SUPERVISOR_ROLES.includes(user.role.toUpperCase());
-  const defaultKategori = getDefaultChecklistKategori(user.role);
+  const defaultKategori = getDefaultChecklistKategori(user.role, user.kantor, user.subKantor);
   const now = new Date();
   const tahun = now.getFullYear();
   const bulan = now.getMonth() + 1;
@@ -54,10 +58,10 @@ export default async function KpiChecklistPage() {
             status: 'APPROVED',
             role: { notIn: ['DIREKTUR'] },
           },
-          select: { id: true, nama: true, role: true, subKantor: true },
+          select: { id: true, nama: true, role: true, kantor: true, subKantor: true },
           orderBy: { nama: 'asc' },
         })
-      : Promise.resolve([{ id: user.id, nama: user.nama, role: user.role, subKantor: user.subKantor || null }]),
+      : Promise.resolve([{ id: user.id, nama: user.nama, role: user.role, kantor: user.kantor || null, subKantor: user.subKantor || null }]),
   ]);
 
   return (

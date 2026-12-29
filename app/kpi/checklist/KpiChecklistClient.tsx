@@ -20,7 +20,7 @@ type EntryMap = Record<string, 'CHECK' | 'CROSS'>; // key: `${kegiatanNo}_${kolo
 type Props = {
   currentUser: { id: number; nama: string; role: string };
   isSupervisor: boolean;
-  usersList: { id: number; nama: string; role: string; subKantor: string | null }[];
+  usersList: { id: number; nama: string; role: string; kantor?: string | null; subKantor: string | null }[];
   defaultKategori: KategoriRoleKey;
   initialTahun: number;
   initialBulan: number;
@@ -368,7 +368,7 @@ export default function KpiChecklistClient({
                   setSelectedUserId(nextId);
                   const emp = usersList.find((u) => u.id === nextId);
                   if (emp) {
-                    setKategoriRole(getDefaultChecklistKategori(emp.role));
+                    setKategoriRole(getDefaultChecklistKategori(emp.role, emp.kantor, emp.subKantor));
                   }
                 }}
               >
