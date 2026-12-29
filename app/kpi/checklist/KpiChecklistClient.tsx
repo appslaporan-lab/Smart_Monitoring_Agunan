@@ -238,8 +238,13 @@ export default function KpiChecklistClient({
   };
 
   const periodCols = useMemo(() => {
-    return getPeriodColumns(periodeTipe, tahun);
-  }, [periodeTipe, tahun]);
+    return getPeriodColumns(periodeTipe, tahun, bulan);
+  }, [periodeTipe, tahun, bulan]);
+
+  const monthHolidays = useMemo(() => {
+    if (periodeTipe !== 'HARIAN') return [];
+    return periodCols.filter((c) => Boolean(c.holidayName));
+  }, [periodeTipe, periodCols]);
 
   const handleToggleCell = async (kegiatanNo: number, kolomKe: number) => {
     if (isReadOnly) {
@@ -604,20 +609,42 @@ export default function KpiChecklistClient({
                     AKSI
                   </th>
                 )}
-                {periodCols.map((col) => (
-                  <th
-                    key={col.key}
-                    style={{
-                      border: '1px solid #cbd5e1',
-                      padding: '8px 4px',
-                      minWidth: periodeTipe === 'HARIAN' ? 32 : 82,
-                      textAlign: 'center',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {col.label}
-                  </th>
-                ))}
+                {periodCols.map((col) => {
+                  const isHoliday = Boolean(col.holidayName);
+                  const isSunday = Boolean(col.isSunday);
+                  const thBg = isHoliday ? '#FECACA' : isSunday ? '#FEE2E2' : '#D9E2F3';
+                  const thColor = isHoliday ? '#991B1B' : isSunday ? '#B91C1C' : '#0f172a';
+                  const tooltip = isHoliday
+                    ? `${col.label} ${BULAN_NAMES[bulan - 1]} ${tahun} — Libur Nasional: ${col.holidayName}${isSunday ? ' (Minggu)' : ''}`
+                    : isSunday
+                    ? `${col.label} ${BULAN_NAMES[bulan - 1]} ${tahun} — Hari Minggu`
+                    : col.dayShort
+                    ? `${col.label} ${BULAN_NAMES[bulan - 1]} ${tahun} (${col.dayShort})`
+                    : col.label;
+                  return (
+                    <th
+                      key={col.key}
+                      title={tooltip}
+                      style={{
+                        border: '1px solid #cbd5e1',
+                        padding: '6px 3px',
+                        minWidth: periodeTipe === 'HARIAN' ? 34 : 82,
+                        textAlign: 'center',
+                        whiteSpace: 'nowrap',
+                        background: thBg,
+                        color: thColor,
+                        lineHeight: 1.15,
+                      }}
+                    >
+                      <div>{col.label}</div>
+                      {col.dayShort && (
+                        <div style={{ fontSize: '0.66rem', fontWeight: isHoliday || isSunday ? 800 : 600, opacity: 0.88 }}>
+                          {col.dayShort}
+                        </div>
+                      )}
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
@@ -694,6 +721,33 @@ export default function KpiChecklistClient({
                     )}
                   {periodCols.map((col) => {
                     const status = entriesMap[`${act.no}_${col.key}`] || '';
+                    const isHoliday = Boolean(col.holidayName);
+                    const isSunday = Boolean(col.isSunday);
+                    const cellBg =
+                      status === 'CHECK'
+                        ? '#dcfce7'
+                        : status === 'CROSS'
+                        ? '#fee2e2'
+                        : isHoliday
+                        ? '#ffe4e6'
+                        : isSunday
+                        ? '#fef2f2'
+                        : 'white';
+                    const cellColor =
+                      status === 'CHECK'
+                        ? '#15803d'
+                        : status === 'CROSS'
+                        ? '#dc2626'
+                        : isHoliday
+                        ? '#be123c'
+                        : isSunday
+                        ? '#ef4444'
+                        : '#94a3b8';
+                    const offNote = isHoliday
+                      ? ` [Libur Nasional: ${col.holidayName}]`
+                      : isSunday
+                      ? ' [Hari Minggu]'
+                      : '';
                     return (
                       <td
                         key={col.key}
@@ -703,32 +757,27 @@ export default function KpiChecklistClient({
                           padding: 0,
                           textAlign: 'center',
                           cursor: isReadOnly ? 'default' : 'pointer',
-                          background:
-                            status === 'CHECK'
-                              ? '#dcfce7'
-                              : status === 'CROSS'
-                              ? '#fee2e2'
-                              : 'white',
-                          color:
-                            status === 'CHECK'
-                              ? '#15803d'
-                              : status === 'CROSS'
-                              ? '#dc2626'
-                              : '#94a3b8',
+                          background: cellBg,
+                          color: cellColor,
                           fontWeight: 800,
                           userSelect: 'none',
                           height: 38,
+                          fontSize: !status && (isHoliday || isSunday) ? '0.68rem' : '0.8rem',
                         }}
                         title={
                           isReadOnly
-                            ? 'Read-Only'
-                            : `Klik untuk ubah status (${act.kegiatan} - ${col.label})`
+                            ? `Read-Only${offNote}`
+                            : `Klik untuk ubah status (${act.kegiatan} - Tgl ${col.label}${offNote})`
                         }
                       >
                         {status === 'CHECK' ? (
                           <Check size={16} style={{ display: 'inline', verticalAlign: 'middle' }} />
                         ) : status === 'CROSS' ? (
                           <X size={16} style={{ display: 'inline', verticalAlign: 'middle' }} />
+                        ) : isHoliday ? (
+                          'L'
+                        ) : isSunday ? (
+                          'M'
                         ) : (
                           ''
                         )}
@@ -742,7 +791,48 @@ export default function KpiChecklistClient({
           </table>
         </div>
 
-        <div style={{ marginTop: 12, fontSize: '0.78rem', color: '#64748b', fontStyle: 'italic' }}>
+        {periodeTipe === 'HARIAN' && (
+          <div
+            style={{
+              marginTop: 12,
+              padding: '10px 12px',
+              borderRadius: 8,
+              background: '#fff1f2',
+              border: '1px solid #fecdd3',
+              fontSize: '0.78rem',
+              color: '#881337',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+              <strong>Keterangan Kalender ({BULAN_NAMES[bulan - 1]} {tahun}):</strong>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <span style={{ display: 'inline-block', width: 16, height: 16, background: '#fee2e2', border: '1px solid #fca5a5', color: '#b91c1c', textAlign: 'center', fontWeight: 800, fontSize: '0.68rem', lineHeight: '14px', borderRadius: 3 }}>M</span>
+                Hari Minggu
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <span style={{ display: 'inline-block', width: 16, height: 16, background: '#fecaca', border: '1px solid #f87171', color: '#991b1b', textAlign: 'center', fontWeight: 800, fontSize: '0.68rem', lineHeight: '14px', borderRadius: 3 }}>L</span>
+                Libur Nasional
+              </span>
+            </div>
+            {monthHolidays.length > 0 ? (
+              <div style={{ color: '#9f1239' }}>
+                <strong>Libur Nasional Bulan Ini:</strong>{' '}
+                {monthHolidays
+                  .map((h) => `${h.label} ${BULAN_NAMES[bulan - 1]} (${h.holidayName})`)
+                  .join(' • ')}
+              </div>
+            ) : (
+              <div style={{ color: '#9f1239' }}>
+                Tidak ada Hari Libur Nasional pada bulan {BULAN_NAMES[bulan - 1]} {tahun}.
+              </div>
+            )}
+          </div>
+        )}
+
+        <div style={{ marginTop: 10, fontSize: '0.78rem', color: '#64748b', fontStyle: 'italic' }}>
           Petunjuk: Isi tanda √ pada periode kegiatan telah dilaksanakan, X jika belum/tidak terlaksana, dan lengkapi catatan/bukti kerja pada dokumen pendukung.
         </div>
       </div>

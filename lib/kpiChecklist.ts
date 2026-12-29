@@ -1,4 +1,5 @@
 import { getKantorGroup } from '@/lib/kantor';
+import { getDaysInMonth, getNationalHolidayName, HARI_SHORT } from '@/lib/hariLiburIndonesia';
 import { EXTRA_CHECKLIST_DATA } from './kpiChecklistExtra';
 
 export type KategoriRoleKey =
@@ -92,10 +93,38 @@ export const BULAN_NAMES = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
 
-export function getPeriodColumns(periode: PeriodeTipeKey, tahun: number): { key: number; label: string }[] {
+export type PeriodColumn = {
+  key: number;
+  label: string;
+  dayShort?: string;
+  isSunday?: boolean;
+  holidayName?: string;
+  isOffDay?: boolean;
+};
+
+export function getPeriodColumns(
+  periode: PeriodeTipeKey,
+  tahun: number,
+  bulan: number = 1
+): PeriodColumn[] {
   switch (periode) {
-    case 'HARIAN':
-      return Array.from({ length: 31 }, (_, i) => ({ key: i + 1, label: String(i + 1) }));
+    case 'HARIAN': {
+      const daysCount = getDaysInMonth(tahun, bulan);
+      return Array.from({ length: daysCount }, (_, i) => {
+        const dayNum = i + 1;
+        const dow = new Date(tahun, bulan - 1, dayNum).getDay();
+        const isSunday = dow === 0;
+        const holidayName = getNationalHolidayName(tahun, bulan, dayNum);
+        return {
+          key: dayNum,
+          label: String(dayNum),
+          dayShort: HARI_SHORT[dow],
+          isSunday,
+          holidayName,
+          isOffDay: isSunday || Boolean(holidayName),
+        };
+      });
+    }
     case 'MINGGUAN':
       return Array.from({ length: 5 }, (_, i) => ({ key: i + 1, label: `Minggu ${i + 1}` }));
     case 'BULANAN':

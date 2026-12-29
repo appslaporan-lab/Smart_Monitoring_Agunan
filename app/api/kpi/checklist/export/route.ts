@@ -99,7 +99,8 @@ export async function GET(request: Request) {
       }
     }
 
-    const periodCols = getPeriodColumns(periodeTipe, tahun);
+    const periodCols = getPeriodColumns(periodeTipe, tahun, bulanParam);
+    const monthHolidays = periodeTipe === 'HARIAN' ? periodCols.filter((c) => Boolean(c.holidayName)) : [];
     const totalCols = 4 + periodCols.length;
     const lastColLetter = colLetter(totalCols);
 
@@ -225,17 +226,16 @@ export async function GET(request: Request) {
     // Row 4: Spacer
     ws.getRow(4).height = 6;
 
-    // Row 5: Table Header (exact #D9E2F3 matching app)
-    const headerValues = [
+    // Row 5: Table Header (exact #D9E2F3 matching app, with Minggu/Libur Nasional highlight)
+    const headerRow = ws.getRow(5);
+    headerRow.height = periodeTipe === 'HARIAN' ? 32 : 28;
+    const fixedHeaders = [
       'NO',
       'KEGIATAN',
       'URAIAN PELAKSANAAN / STANDAR MINIMUM',
       'OUTPUT / BUKTI KERJA',
-      ...periodCols.map((c) => c.label),
     ];
-    const headerRow = ws.getRow(5);
-    headerRow.height = 28;
-    headerValues.forEach((val, idx) => {
+    fixedHeaders.forEach((val, idx) => {
       const cell = headerRow.getCell(idx + 1);
       cell.value = val;
       cell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FF0F172A' } };
@@ -245,6 +245,26 @@ export async function GET(request: Request) {
         vertical: 'middle',
         wrapText: true,
       };
+      cell.border = headerBorder;
+    });
+
+    periodCols.forEach((col, cIdx) => {
+      const cell = headerRow.getCell(5 + cIdx);
+      const isHoliday = Boolean(col.holidayName);
+      const isSunday = Boolean(col.isSunday);
+      cell.value = col.dayShort ? `${col.label}\n${col.dayShort}` : col.label;
+      cell.font = {
+        name: 'Calibri',
+        size: periodeTipe === 'HARIAN' ? 8 : 9,
+        bold: true,
+        color: { argb: isHoliday ? 'FF991B1B' : isSunday ? 'FFB91C1C' : 'FF0F172A' },
+      };
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: isHoliday ? 'FFFECACA' : isSunday ? 'FFFEE2E2' : 'FFD9E2F3' },
+      };
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
       cell.border = headerBorder;
     });
 
@@ -280,6 +300,8 @@ export async function GET(request: Request) {
       periodCols.forEach((col, cIdx) => {
         const cell = row.getCell(5 + cIdx);
         const st = entriesMap[`${act.no}_${col.key}`];
+        const isHoliday = Boolean(col.holidayName);
+        const isSunday = Boolean(col.isSunday);
         if (st === 'CHECK') {
           cell.value = '√';
           cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF15803D' } };
@@ -288,6 +310,14 @@ export async function GET(request: Request) {
           cell.value = 'X';
           cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFDC2626' } };
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
+        } else if (isHoliday) {
+          cell.value = 'L';
+          cell.font = { name: 'Calibri', size: 8, bold: true, color: { argb: 'FFBE123C' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFE4E6' } };
+        } else if (isSunday) {
+          cell.value = 'M';
+          cell.font = { name: 'Calibri', size: 8, bold: true, color: { argb: 'FFEF4444' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF2F2' } };
         } else {
           cell.value = '';
           cell.font = { name: 'Calibri', size: 9, color: { argb: 'FF94A3B8' } };
@@ -305,6 +335,30 @@ export async function GET(request: Request) {
 
       currentRowIdx += 1;
     });
+
+    // Keterangan Hari Minggu & Libur Nasional (khusus Harian)
+    if (periodeTipe === 'HARIAN') {
+      currentRowIdx += 1;
+      ws.mergeCells(`A${currentRowIdx}:${lastColLetter}${currentRowIdx}`);
+      const holCell = ws.getCell(`A${currentRowIdx}`);
+      const holText =
+        monthHolidays.length > 0
+          ? `Keterangan Kalender: [M] Hari Minggu | [L] Libur Nasional — ${monthHolidays
+              .map((h) => `${h.label} ${BULAN_NAMES[bulanParam - 1]} (${h.holidayName})`)
+              .join(' • ')}`
+          : `Keterangan Kalender: [M] Hari Minggu | [L] Libur Nasional — Tidak ada Hari Libur Nasional pada bulan ${BULAN_NAMES[bulanParam - 1]} ${tahun}.`;
+      holCell.value = holText;
+      holCell.font = { name: 'Calibri', size: 8.5, bold: true, color: { argb: 'FF9F1239' } };
+      holCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF1F2' } };
+      holCell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+      holCell.border = {
+        top: { style: 'thin', color: { argb: 'FFFECDD3' } },
+        bottom: { style: 'thin', color: { argb: 'FFFECDD3' } },
+        left: { style: 'thin', color: { argb: 'FFFECDD3' } },
+        right: { style: 'thin', color: { argb: 'FFFECDD3' } },
+      };
+      ws.getRow(currentRowIdx).height = 20;
+    }
 
     // Footer instruction row
     currentRowIdx += 1;
