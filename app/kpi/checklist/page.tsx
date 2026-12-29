@@ -1,0 +1,71 @@
+import { getCurrentUser } from '@/lib/session';
+import { redirect } from 'next/navigation';
+import { prisma } from '@/lib/prisma';
+import { getDefaultChecklistKategori } from '@/lib/kpiChecklist';
+import KpiChecklistClient from './KpiChecklistClient';
+
+export const dynamic = 'force-dynamic';
+
+const SUPERVISOR_ROLES = [
+  'SUPERADMIN',
+  'DIREKTUR',
+  'DIREKSI',
+  'SPI',
+  'KABAG_OPERASIONAL',
+  'PIMPINAN_CABANG',
+  'KEPALA_KAS',
+  'KASUBAG_PUSAT',
+  'KASUBAG_CABANG',
+  'KASUBAG_KREDIT',
+  'KASUBAG_KREDIT_PUSAT_1',
+  'KASUBAG_KREDIT_PUSAT_2',
+  'KASUBAG_KREDIT_CABANG',
+];
+
+export default async function KpiChecklistPage() {
+  const user = getCurrentUser();
+  if (!user) redirect('/auth/login');
+
+  const isSupervisor = SUPERVISOR_ROLES.includes(user.role.toUpperCase());
+  const defaultKategori = getDefaultChecklistKategori(user.role);
+  const now = new Date();
+  const tahun = now.getFullYear();
+  const bulan = now.getMonth() + 1;
+
+  const [initialEntries, usersList] = await Promise.all([
+    prisma.kpiChecklistEntry.findMany({
+      where: {
+        userId: user.id,
+        kategoriRole: defaultKategori,
+        periodeTipe: 'HARIAN',
+        tahun,
+        bulan,
+      },
+      select: {
+        kegiatanNo: true,
+        kolomKe: true,
+        status: true,
+        catatan: true,
+      },
+    }),
+    isSupervisor
+      ? prisma.user.findMany({
+          where: { status: 'APPROVED' },
+          select: { id: true, nama: true, role: true, subKantor: true },
+          orderBy: { nama: 'asc' },
+        })
+      : Promise.resolve([{ id: user.id, nama: user.nama, role: user.role, subKantor: user.subKantor || null }]),
+  ]);
+
+  return (
+    <KpiChecklistClient
+      currentUser={user}
+      isSupervisor={isSupervisor}
+      usersList={usersList}
+      defaultKategori={defaultKategori}
+      initialTahun={tahun}
+      initialBulan={bulan}
+      initialEntries={initialEntries}
+    />
+  );
+}

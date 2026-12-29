@@ -146,6 +146,7 @@ model User {
   realisasiMo        RealisasiHarianMO[]
   activityLogs       ActivityLog[]
   notifications      Notification[]
+  kpiChecklistEntries KpiChecklistEntry[]
 }
 
 enum UserStatus {
@@ -667,4 +668,23 @@ model JadwalAngsuranSubrogasi {
 
   @@unique([nasabahSubrogasiId, jenisAngsuran, ke])
   @@index([nasabahSubrogasiId, jenisAngsuran])
+}
+
+
+model KpiChecklistEntry {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kategoriRole String
+  periodeTipe  String
+  tahun        Int
+  bulan        Int      @default(0)
+  kegiatanNo   Int
+  kolomKe      Int
+  status       String
+  catatan      String?  @db.Text
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, kategoriRole, periodeTipe, tahun, bulan, kegiatanNo, kolomKe])
+  @@index([userId, kategoriRole, periodeTipe, tahun, bulan])
 }
