@@ -78,6 +78,25 @@ export default function RencanaKunjunganTab({
   const [keterangan, setKeterangan] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Collecting Kredit debtor autocomplete state (wajib saat kategori === 'PENAGIHAN')
+  const [collectingQuery, setCollectingQuery] = useState('');
+  const [collectingResults, setCollectingResults] = useState<
+    {
+      id: number;
+      norek: string;
+      namaNasabahExcel: string;
+      alamatExcel: string | null;
+      kdKolektibilitas: string | null;
+      hariTunggakan: number;
+      subKantor: string | null;
+    }[]
+  >([]);
+  const [selectedCollecting, setSelectedCollecting] = useState<{
+    norek: string;
+    namaNasabahExcel: string;
+  } | null>(null);
+  const [searchingCollecting, setSearchingCollecting] = useState(false);
+
   // Local text edits for hasil realisasi sore
   const [hasilDrafts, setHasilDrafts] = useState<Record<number, string>>({});
 
@@ -112,9 +131,38 @@ export default function RencanaKunjunganTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tanggal, selectedUserId]);
 
+  // Live search debitur Collecting Kredit saat kategori === 'PENAGIHAN'
+  useEffect(() => {
+    if (kategori !== 'PENAGIHAN') {
+      setCollectingResults([]);
+      setSelectedCollecting(null);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setSearchingCollecting(true);
+      try {
+        const res = await fetch(
+          `/api/marketing/collecting-search?q=${encodeURIComponent(collectingQuery)}`,
+          { cache: 'no-store' }
+        );
+        const data = await res.json();
+        if (res.ok) setCollectingResults(data.items || []);
+      } catch {
+        // ignore
+      } finally {
+        setSearchingCollecting(false);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [kategori, collectingQuery]);
+
   const handleAddItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isReadOnly) return;
+    if (kategori === 'PENAGIHAN' && !selectedCollecting) {
+      toast.error('Untuk jenis Penagihan (Collecting), wajib pilih nama nasabah dari data Collecting Kredit!');
+      return;
+    }
     if (!namaNasabah.trim()) {
       toast.error('Nama nasabah / tujuan kunjungan wajib diisi.');
       return;
@@ -139,6 +187,8 @@ export default function RencanaKunjunganTab({
       setNamaNasabah('');
       setLokasi('');
       setKeterangan('');
+      setCollectingQuery('');
+      setSelectedCollecting(null);
       toast.success('Rencana kunjungan ditambahkan.');
       loadRencana();
     } catch (err: any) {
@@ -440,26 +490,145 @@ export default function RencanaKunjunganTab({
               <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
                 Jenis Kegiatan *
               </label>
-              <select className="inputField" value={kategori} onChange={(e) => setKategori(e.target.value)} style={{ padding: '7px 10px', fontSize: '0.83rem' }}>
+              <select
+                className="inputField"
+                value={kategori}
+                onChange={(e) => {
+                  const nextKat = e.target.value;
+                  setKategori(nextKat);
+                  if (nextKat === 'PENAGIHAN') {
+                    setNamaNasabah('');
+                    setSelectedCollecting(null);
+                    setCollectingQuery('');
+                  }
+                }}
+                style={{ padding: '7px 10px', fontSize: '0.83rem' }}
+              >
                 {RENCANA_KATEGORI_LIST.map((k) => (
                   <option key={k.kode} value={k.kode}>{k.label}</option>
                 ))}
               </select>
             </div>
 
-            <div>
+            <div style={{ position: 'relative' }}>
               <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                Nama Nasabah / Tujuan *
+                {kategori === 'PENAGIHAN'
+                  ? 'Pilih Nasabah Collecting Kredit *'
+                  : 'Nama Nasabah / Tujuan *'}
               </label>
-              <input
-                type="text"
-                className="inputField"
-                value={namaNasabah}
-                onChange={(e) => setNamaNasabah(e.target.value)}
-                placeholder="Contoh: Bpk. Slamet / Toko Makmur"
-                style={{ padding: '7px 10px', fontSize: '0.83rem' }}
-                required
-              />
+              {kategori === 'PENAGIHAN' ? (
+                selectedCollecting ? (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 6,
+                      padding: '6px 10px',
+                      borderRadius: 8,
+                      background: '#dcfce7',
+                      border: '1px solid #86efac',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      color: '#166534',
+                    }}
+                  >
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {selectedCollecting.namaNasabahExcel} ({selectedCollecting.norek})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCollecting(null);
+                        setNamaNasabah('');
+                        setCollectingQuery('');
+                      }}
+                      style={{ border: 'none', background: 'transparent', color: '#dc2626', fontWeight: 800, cursor: 'pointer', fontSize: '0.78rem' }}
+                    >
+                      Ganti
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    <input
+                      type="text"
+                      className="inputField"
+                      value={collectingQuery}
+                      onChange={(e) => setCollectingQuery(e.target.value)}
+                      placeholder="Ketik nama / no. rekening debitur Collecting..."
+                      style={{ padding: '7px 10px', fontSize: '0.83rem' }}
+                    />
+                    {collectingResults.length > 0 && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '100%',
+                          left: 0,
+                          right: 0,
+                          zIndex: 50,
+                          background: 'white',
+                          border: '1px solid #93c5fd',
+                          borderRadius: 8,
+                          boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
+                          maxHeight: 220,
+                          overflowY: 'auto',
+                          marginTop: 2,
+                        }}
+                      >
+                        {collectingResults.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedCollecting({
+                                norek: c.norek,
+                                namaNasabahExcel: c.namaNasabahExcel,
+                              });
+                              setNamaNasabah(`${c.namaNasabahExcel} — ${c.norek}`);
+                              setLokasi(c.alamatExcel || c.subKantor || '');
+                              setKeterangan(
+                                `Kol ${c.kdKolektibilitas || '-'} | Tunggakan ${c.hariTunggakan || 0} hari`
+                              );
+                            }}
+                            style={{
+                              width: '100%',
+                              textAlign: 'left',
+                              padding: '7px 10px',
+                              border: 'none',
+                              borderBottom: '1px solid #f1f5f9',
+                              background: 'white',
+                              cursor: 'pointer',
+                              fontSize: '0.78rem',
+                            }}
+                          >
+                            <div style={{ fontWeight: 700, color: '#0f172a' }}>
+                              {c.namaNasabahExcel} <span style={{ color: '#2563eb' }}>({c.norek})</span>
+                            </div>
+                            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                              Kol {c.kdKolektibilitas || '-'} • Tunggakan {c.hariTunggakan || 0} hr • {c.alamatExcel || '-'}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {searchingCollecting && (
+                      <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: 2 }}>
+                        Mencari data Collecting Kredit...
+                      </div>
+                    )}
+                  </div>
+                )
+              ) : (
+                <input
+                  type="text"
+                  className="inputField"
+                  value={namaNasabah}
+                  onChange={(e) => setNamaNasabah(e.target.value)}
+                  placeholder="Contoh: Bpk. Slamet / Toko Makmur"
+                  style={{ padding: '7px 10px', fontSize: '0.83rem' }}
+                  required
+                />
+              )}
             </div>
 
             <div>

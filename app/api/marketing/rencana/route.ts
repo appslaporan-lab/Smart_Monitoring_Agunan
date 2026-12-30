@@ -29,6 +29,66 @@ export async function GET(request: Request) {
   const targetUserId = isSupervisor ? requestedUserId : user.id;
 
   try {
+    // Sinkronisasi otomatis: jika MO sudah menginput kunjungan di Collecting Kredit pada tanggal ini,
+    // otomatis tandai item PENAGIHAN dengan nama nasabah/norek yang cocok sebagai terlaksana!
+    const startUtc = new Date(new Date(`${tanggal}T00:00:00Z`).getTime() - 7 * 60 * 60 * 1000);
+    const endUtc = new Date(startUtc.getTime() + 24 * 60 * 60 * 1000);
+
+    const existingRencana = await prisma.rencanaKunjunganHarianMO.findUnique({
+      where: { userId_tanggal: { userId: targetUserId, tanggal } },
+      include: { items: true },
+    });
+
+    if (existingRencana && existingRencana.items.some((i) => i.kategori === 'PENAGIHAN' && !i.terlaksana)) {
+      const collectingToday = await prisma.kunjunganPenagihan.findMany({
+        where: {
+          petugasId: targetUserId,
+          tanggalKunjungan: { gte: startUtc, lt: endUtc },
+        },
+        include: {
+          pinjamanPeriode: { select: { norek: true, namaNasabahExcel: true } },
+        },
+      });
+
+      if (collectingToday.length > 0) {
+        let changed = false;
+        for (const item of existingRencana.items) {
+          if (item.kategori !== 'PENAGIHAN' || item.terlaksana) continue;
+          const targetLower = item.namaNasabah.toLowerCase();
+          const match = collectingToday.find((c) => {
+            const cNama = (c.pinjamanPeriode?.namaNasabahExcel || '').toLowerCase();
+            const cNorek = (c.pinjamanPeriode?.norek || '').toLowerCase();
+            return (
+              (cNorek && targetLower.includes(cNorek)) ||
+              (cNama && (targetLower.includes(cNama) || cNama.includes(targetLower)))
+            );
+          });
+          if (match) {
+            changed = true;
+            await prisma.rencanaKunjunganItem.update({
+              where: { id: item.id },
+              data: {
+                terlaksana: true,
+                waktuRealisasi: match.tanggalKunjungan,
+                hasilRealisasi:
+                  item.hasilRealisasi ||
+                  `[Auto Collecting] ${match.jenisKontak} — ${match.hasil}${match.catatan ? ` (${match.catatan})` : ''}`,
+              },
+            });
+          }
+        }
+        if (changed) {
+          const refreshedItems = await prisma.rencanaKunjunganItem.findMany({
+            where: { rencanaId: existingRencana.id },
+          });
+          await prisma.rencanaKunjunganHarianMO.update({
+            where: { id: existingRencana.id },
+            data: recalcStats(refreshedItems),
+          });
+        }
+      }
+    }
+
     const [rencana, allToday] = await Promise.all([
       prisma.rencanaKunjunganHarianMO.findUnique({
         where: { userId_tanggal: { userId: targetUserId, tanggal } },
