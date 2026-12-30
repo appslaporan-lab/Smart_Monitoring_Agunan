@@ -151,6 +151,7 @@ model User {
   laporanMingguanMo   LaporanMingguanMO[]
   aktivitasMarketing  AktivitasMarketingHarian[]
   rencanaKunjunganMo  RencanaKunjunganHarianMO[]
+  kelolaanTahunans    KelolaanTahunan[]
   absensiLogs         AbsensiLog[]
   pengajuanCutis      PengajuanCuti[]
 }
@@ -892,4 +893,17 @@ model RencanaKunjunganItem {
   updatedAt      DateTime                 @updatedAt
 
   @@index([rencanaId])
+}
+
+model KelolaanTahunan {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tahun     Int
+  dataJson  String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, tahun])
+  @@index([tahun])
 }
