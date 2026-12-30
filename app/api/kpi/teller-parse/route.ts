@@ -67,6 +67,7 @@ export async function POST(req: NextRequest) {
       { nama: 'Angsuran/Pelunasan', data: result.angsuran },
       { nama: 'Pencairan Pinjaman', data: result.pencairanPinjaman },
       { nama: 'Pencairan Deposito', data: result.pencairanDeposito },
+      { nama: 'Transaksi Non Tunai', data: result.nonTunai },
     ];
 
     for (const act of activities) {

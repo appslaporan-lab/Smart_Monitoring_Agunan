@@ -8,6 +8,7 @@ export type TellerKPIResult = {
   angsuran: TellerBucket;
   pencairanPinjaman: TellerBucket;
   pencairanDeposito: TellerBucket;
+  nonTunai: TellerBucket;
   errorCount: number;
   foundUsers: string[];
 };
@@ -60,6 +61,7 @@ export function parseTellerExcel(buffer: Buffer, currentUserName: string): Telle
   let angsuran: TellerBucket = { count: 0, total: 0, errors: 0 };
   let pencairanPinjaman: TellerBucket = { count: 0, total: 0, errors: 0 };
   let pencairanDeposito: TellerBucket = { count: 0, total: 0, errors: 0 };
+  let nonTunai: TellerBucket = { count: 0, total: 0, errors: 0 };
   
   let errorCount = 0;
   const foundUsersSet = new Set<string>();
@@ -86,7 +88,18 @@ export function parseTellerExcel(buffer: Buffer, currentUserName: string): Telle
     const isError = (nilaiDb < 0 || nilaiCr < 0);
     if (isError) errorCount++;
 
-    if (ket.startsWith('SETORAN')) {
+    if (
+      ket.includes('NON TUNAI') ||
+      ket.includes('OVERBOOKING') ||
+      ket.includes('PINDAH BUKU') ||
+      ket.includes('PEMINDAHBUKUAN') ||
+      ket.includes('TRANSFER') ||
+      ket.includes('OB ')
+    ) {
+      nonTunai.count++;
+      nonTunai.total += nilaiDb > 0 ? nilaiDb : nilaiCr;
+      if (isError) nonTunai.errors++;
+    } else if (ket.startsWith('SETORAN')) {
       setoran.count++; setoran.total += nilaiCr;
       if (isError) setoran.errors++;
     } else if (ket.startsWith('TARIKAN')) {
@@ -110,6 +123,7 @@ export function parseTellerExcel(buffer: Buffer, currentUserName: string): Telle
     angsuran,
     pencairanPinjaman,
     pencairanDeposito,
+    nonTunai,
     errorCount,
     foundUsers: Array.from(foundUsersSet)
   };
