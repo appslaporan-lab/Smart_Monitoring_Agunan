@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { 
   LogOut, Trophy, Shield, LayoutDashboard, PlusCircle, FileSpreadsheet, Users, ClipboardCheck,
   FileText, ShieldCheck, Archive, FileSignature, PackageOpen, CheckCircle2,
-  UserCog, Wallet, TrendingUp, BarChart3, Settings, Activity, FileCheck2, Scale, MapPin, CalendarDays
+  UserCog, Wallet, TrendingUp, BarChart3, Settings, Activity, FileCheck2, Scale, MapPin, CalendarDays, Briefcase
 , ChevronDown, ChevronRight } from 'lucide-react';
 
 type MenuItem = { href: string; label: string; roles: string[] | 'all'; icon: any; module: string; submenu?: string };
@@ -40,11 +40,13 @@ const MODULES: ModuleDef[] = [
   { key: 'performa', label: 'Performa Kantor', icon: BarChart3, pathPrefix: '/performa' },
   { key: 'rab', label: 'RAB', icon: FileCheck2, pathPrefix: '/rab' },
   { key: 'subrogasi', label: 'Subrogasi', icon: Scale, pathPrefix: '/subrogasi' },
+  { key: 'marketing', label: 'Marketing', icon: Briefcase, pathPrefix: '/marketing' },
   { key: 'absensi', label: 'Absensi', icon: MapPin, pathPrefix: '/absensi' },
   { key: 'settings', label: 'Pengaturan', icon: Settings, pathPrefix: '/settings' },
 ];
 
 const MENU_CONFIG: MenuItem[] = [
+  { href: '/marketing', label: 'Aktivitas Marketing Harian', roles: ["MO","MARKETING","AO","FO","CS","KEPALA_KAS","KASUBAG_KREDIT","KASUBAG_KREDIT_PUSAT_1","KASUBAG_KREDIT_PUSAT_2","KASUBAG_KREDIT_CABANG","KABAG_MARKETING","KABAG_MARKETING_PUSAT_1","KABAG_MARKETING_PUSAT_2","KABAG_OPERASIONAL","PIMPINAN_CABANG","KASUBAG_REMEDIAL","DIREKSI","DIREKTUR","SUPERADMIN","SPI"], icon: Briefcase, module: 'marketing' },
   { href: '/absensi', label: 'Absensi Harian (GPS)', roles: 'all', icon: MapPin, module: 'absensi' },
   { href: '/absensi/cuti', label: 'Pengajuan & Saldo Cuti', roles: 'all', icon: CalendarDays, module: 'absensi' },
   { href: '/absensi/rekap', label: 'Rekap & Audit Absensi', roles: 'all', icon: ClipboardCheck, module: 'absensi' },

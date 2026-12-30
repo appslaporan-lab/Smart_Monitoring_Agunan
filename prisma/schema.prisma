@@ -149,6 +149,7 @@ model User {
   kpiChecklistEntries KpiChecklistEntry[]
   kpiBulananScores    KpiBulananPenilaian[]
   laporanMingguanMo   LaporanMingguanMO[]
+  aktivitasMarketing  AktivitasMarketingHarian[]
   absensiLogs         AbsensiLog[]
   pengajuanCutis      PengajuanCuti[]
 }
@@ -828,4 +829,21 @@ model LaporanMingguanMO {
 
   @@unique([userId, tahun, bulan, mingguKe])
   @@index([tahun, bulan, mingguKe])
+}
+
+model AktivitasMarketingHarian {
+  id                Int      @id @default(autoincrement())
+  userId            Int
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tanggal           String
+  jenisKegiatan     String
+  target            Int      @default(0)
+  realisasi         Int      @default(0)
+  hasilTindakLanjut String?  @db.Text
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([userId, tanggal, jenisKegiatan])
+  @@index([userId, tanggal])
+  @@index([tanggal])
 }

@@ -1,10 +1,11 @@
 import { prisma } from '@/lib/prisma';
+import { MARKETING_KEGIATAN_LIST } from '@/lib/marketingConfig';
 
 export type MoAutoEntry = {
   kegiatanNo: number;
   kolomKe: number;
   status: string;
-  source: 'REALISASI_MO' | 'COLLECTING';
+  source: 'REALISASI_MO' | 'COLLECTING' | 'MARKETING';
 };
 
 /**
@@ -29,7 +30,9 @@ export async function getMoHarianAutoEntries(
   const startDateOnly = new Date(Date.UTC(tahun, bulan - 1, 1));
   const endDateOnly = new Date(Date.UTC(tahun, bulan, 1));
 
-  const [realisasis, kunjungans] = await Promise.all([
+  const monthPrefix = `${tahun}-${String(bulan).padStart(2, '0')}`;
+
+  const [realisasis, kunjungans, marketings] = await Promise.all([
     prisma.realisasiHarianMO.findMany({
       where: {
         userId,
@@ -59,6 +62,17 @@ export async function getMoHarianAutoEntries(
         pinjamanPeriode: {
           select: { kdKolektibilitas: true },
         },
+      },
+    }),
+    prisma.aktivitasMarketingHarian.findMany({
+      where: {
+        userId,
+        tanggal: { startsWith: monthPrefix },
+      },
+      select: {
+        tanggal: true,
+        jenisKegiatan: true,
+        realisasi: true,
       },
     }),
   ]);
@@ -147,6 +161,34 @@ export async function getMoHarianAutoEntries(
     }
   }
 
+  // Relasi dari Menu Marketing -> MO Harian No. 1, 2, 3, 5, 6, 7
+  const marketingKodeToKpiNo: Record<string, number> = {};
+  for (const def of MARKETING_KEGIATAN_LIST) {
+    marketingKodeToKpiNo[def.kode] = def.kpiMoNo;
+  }
+
+  const marketingAgg: Record<string, number> = {}; // `${kpiMoNo}_${day}` -> sum(realisasi)
+  for (const m of marketings) {
+    const kpiNo = marketingKodeToKpiNo[m.jenisKegiatan];
+    if (!kpiNo) continue;
+    const dayNum = Number(m.tanggal.slice(8, 10));
+    if (!dayNum || dayNum < 1 || dayNum > 31) continue;
+    const key = `${kpiNo}_${dayNum}`;
+    marketingAgg[key] = (marketingAgg[key] || 0) + (Number(m.realisasi) || 0);
+  }
+
+  for (const [key, totalReal] of Object.entries(marketingAgg)) {
+    if (totalReal > 0) {
+      const [kpiNoStr, dayStr] = key.split('_');
+      result.push({
+        kegiatanNo: Number(kpiNoStr),
+        kolomKe: Number(dayStr),
+        status: String(totalReal),
+        source: 'MARKETING',
+      });
+    }
+  }
+
   return result;
 }
 
@@ -169,7 +211,12 @@ export function mergeManualWithMoAuto(
       kegiatanNo: a.kegiatanNo,
       kolomKe: a.kolomKe,
       status: a.status,
-      catatan: a.source === 'REALISASI_MO' ? 'Otomatis dari Input Realisasi Harian MO' : 'Otomatis dari Collecting Kredit',
+      catatan:
+        a.source === 'REALISASI_MO'
+          ? 'Otomatis dari Input Realisasi Harian MO'
+          : a.source === 'MARKETING'
+          ? 'Otomatis dari Menu Marketing'
+          : 'Otomatis dari Collecting Kredit',
       autoSource: a.source,
     });
   }

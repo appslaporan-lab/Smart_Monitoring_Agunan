@@ -630,7 +630,7 @@ export default function KpiChecklistClient({
                 Mode Angka (Khusus MO): Ketik <strong>angka realisasi</strong> pada kolom periode (otomatis tersimpan).{' '}
                 {periodeTipe === 'HARIAN' && (
                   <span style={{ color: '#047857', fontWeight: 600 }}>
-                    • Baris No. 4 otomatis tersinkron dari <strong>Input Realisasi Harian MO</strong>, dan No. 10–12 dari <strong>Collecting Kredit</strong>.
+                    • Otomatis tersinkron dari <strong>Menu Marketing</strong> (No. 1–3, 5–7), <strong>Realisasi Harian MO</strong> (No. 4), & <strong>Collecting Kredit</strong> (No. 10–12).
                   </span>
                 )}
               </>
@@ -791,6 +791,11 @@ export default function KpiChecklistClient({
                     </td>
                     <td style={{ border: '1px solid #e2e8f0', padding: '8px 10px', fontWeight: 600, color: '#0f172a' }}>
                       <div>{act.kegiatan}</div>
+                      {isNumericMode && periodeTipe === 'HARIAN' && [1, 2, 3, 5, 6, 7].includes(act.no) && (
+                        <span style={{ display: 'inline-block', marginTop: 3, padding: '1px 6px', borderRadius: 4, background: '#fef3c7', color: '#92400e', fontSize: '0.68rem', fontWeight: 700 }}>
+                          Auto: Menu Marketing
+                        </span>
+                      )}
                       {isNumericMode && periodeTipe === 'HARIAN' && act.no === 4 && (
                         <span style={{ display: 'inline-block', marginTop: 3, padding: '1px 6px', borderRadius: 4, background: '#dcfce7', color: '#15803d', fontSize: '0.68rem', fontWeight: 700 }}>
                           Auto: Realisasi Harian MO (Rp)
