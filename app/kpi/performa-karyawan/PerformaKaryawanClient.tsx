@@ -14,6 +14,7 @@ import {
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import { BULAN_NAMES } from '@/lib/kpiChecklist';
+import { SUB_KANTOR_NAMES } from '@/lib/kantor';
 
 type PeriodeKey = 'HARIAN' | 'BULANAN' | 'SEMESTERAN' | 'TAHUNAN';
 
@@ -23,6 +24,7 @@ type AggRow = {
   userId: number;
   nama: string;
   role: string;
+  kantorKas: string;
   tunaiCount: number;
   tunaiNominal: number;
   nonTunaiCount: number;
@@ -69,6 +71,7 @@ export default function PerformaKaryawanClient({
   const [selectedUserId, setSelectedUserId] = useState<string>(
     isSupervisor ? 'ALL' : String(currentUser.id)
   );
+  const [selectedSubKantor, setSelectedSubKantor] = useState<string>('ALL');
 
   const [rows, setRows] = useState<AggRow[]>([]);
   const [summary, setSummary] = useState<SummaryStats>({
@@ -91,6 +94,7 @@ export default function PerformaKaryawanClient({
         bulan: String(bulan),
         semester: String(semester),
         userId: selectedUserId,
+        subKantor: selectedSubKantor,
       });
       const res = await fetch(`/api/kpi/performa-karyawan?${params.toString()}`, {
         cache: 'no-store',
@@ -109,12 +113,13 @@ export default function PerformaKaryawanClient({
   useEffect(() => {
     loadReport();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [periode, tahun, bulan, semester, selectedUserId]);
+  }, [periode, tahun, bulan, semester, selectedUserId, selectedSubKantor]);
 
   const handleExportExcel = () => {
     const dataRows = rows.map((r, idx) => ({
       No: idx + 1,
       Periode: r.periodeLabel,
+      'Kantor Kas': r.kantorKas || '-',
       'Nama Karyawan': r.nama,
       Jabatan: r.role,
       'Trx Tunai (Jml)': r.tunaiCount,
@@ -249,19 +254,34 @@ export default function PerformaKaryawanClient({
           </select>
 
           {isSupervisor && (
-            <select
-              className="inputField"
-              style={{ width: 'auto', minWidth: 210, padding: '7px 12px', fontSize: '0.84rem' }}
-              value={selectedUserId}
-              onChange={(e) => setSelectedUserId(e.target.value)}
-            >
-              <option value="ALL">Semua Karyawan</option>
-              {usersList.map((u) => (
-                <option key={u.id} value={String(u.id)}>
-                  {u.nama} ({u.role})
-                </option>
-              ))}
-            </select>
+            <>
+              <select
+                className="inputField"
+                style={{ width: 'auto', minWidth: 170, padding: '7px 12px', fontSize: '0.84rem' }}
+                value={selectedSubKantor}
+                onChange={(e) => setSelectedSubKantor(e.target.value)}
+              >
+                <option value="ALL">Semua Kantor Kas</option>
+                {Object.entries(SUB_KANTOR_NAMES).map(([code, name]) => (
+                  <option key={code} value={code}>
+                    [{code}] {name}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="inputField"
+                style={{ width: 'auto', minWidth: 210, padding: '7px 12px', fontSize: '0.84rem' }}
+                value={selectedUserId}
+                onChange={(e) => setSelectedUserId(e.target.value)}
+              >
+                <option value="ALL">Semua Karyawan</option>
+                {usersList.map((u) => (
+                  <option key={u.id} value={String(u.id)}>
+                    {u.nama} ({u.role})
+                  </option>
+                ))}
+              </select>
+            </>
           )}
         </div>
       </div>
@@ -340,6 +360,7 @@ export default function PerformaKaryawanClient({
               <thead>
                 <tr style={{ background: '#D9E2F3', color: '#0f172a' }}>
                   <th style={{ padding: '9px 8px', border: '1px solid #cbd5e1', textAlign: 'left' }}>Periode</th>
+                  <th style={{ padding: '9px 8px', border: '1px solid #cbd5e1', textAlign: 'left' }}>Kantor Kas</th>
                   <th style={{ padding: '9px 10px', border: '1px solid #cbd5e1', textAlign: 'left' }}>Nama Karyawan</th>
                   <th style={{ padding: '9px 8px', border: '1px solid #cbd5e1', textAlign: 'center' }}>Jabatan</th>
                   <th style={{ padding: '9px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>Tunai (Trx / Rp)</th>
@@ -356,6 +377,11 @@ export default function PerformaKaryawanClient({
                   <tr key={r.key} style={{ background: 'white' }}>
                     <td style={{ padding: '8px', border: '1px solid #e2e8f0', fontWeight: 700, whiteSpace: 'nowrap' }}>
                       {r.periodeLabel}
+                    </td>
+                    <td style={{ padding: '8px', border: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: '0.75rem', background: '#eff6ff', color: '#1e40af', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
+                        {r.kantorKas || '-'}
+                      </span>
                     </td>
                     <td style={{ padding: '8px 10px', border: '1px solid #e2e8f0', fontWeight: 700, color: '#0f172a' }}>
                       {r.nama}
