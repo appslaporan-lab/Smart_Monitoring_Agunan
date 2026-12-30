@@ -92,25 +92,35 @@ export async function GET(request: Request) {
       activities = CHECKLIST_DATA[kategoriRole]?.[periodeTipe] || [];
     }
 
+    const isNumericMode = kategoriRole === 'MO';
     const entriesMap: Record<string, string> = {};
     for (const e of entries) {
-      if (e.status === 'CHECK' || e.status === 'CROSS') {
+      if (e.status && e.status.trim() !== '') {
         entriesMap[`${e.kegiatanNo}_${e.kolomKe}`] = e.status;
       }
     }
 
     const periodCols = getPeriodColumns(periodeTipe, tahun, bulanParam);
     const monthHolidays = periodeTipe === 'HARIAN' ? periodCols.filter((c) => Boolean(c.holidayName)) : [];
-    const totalCols = 4 + periodCols.length;
+    const totalCols = 4 + periodCols.length + (isNumericMode ? 1 : 0);
     const lastColLetter = colLetter(totalCols);
 
     let checkCount = 0;
     let crossCount = 0;
+    let numericFilled = 0;
+    let numericSum = 0;
     for (const act of activities) {
       for (const col of periodCols) {
         const st = entriesMap[`${act.no}_${col.key}`];
-        if (st === 'CHECK') checkCount += 1;
-        else if (st === 'CROSS') crossCount += 1;
+        if (isNumericMode) {
+          if (st && !isNaN(Number(st))) {
+            numericFilled += 1;
+            numericSum += Number(st);
+          }
+        } else {
+          if (st === 'CHECK') checkCount += 1;
+          else if (st === 'CROSS') crossCount += 1;
+        }
       }
     }
     const totalFilled = checkCount + crossCount;
@@ -155,7 +165,7 @@ export async function GET(request: Request) {
     // Column widths
     const periodColWidth =
       periodeTipe === 'HARIAN'
-        ? 3.6
+        ? isNumericMode ? 5.2 : 3.6
         : periodeTipe === 'MINGGUAN'
         ? 11
         : periodeTipe === 'BULANAN'
@@ -170,6 +180,7 @@ export async function GET(request: Request) {
       { width: 42 },
       { width: 24 },
       ...periodCols.map(() => ({ width: periodColWidth })),
+      ...(isNumericMode ? [{ width: 11 }] : []),
     ];
 
     const thinBorder: Partial<ExcelJS.Borders> = {
@@ -211,7 +222,9 @@ export async function GET(request: Request) {
     const infoCell = ws.getCell('A3');
     const petugasNama = targetUser?.nama || user.nama;
     const petugasRole = targetUser?.role || user.role;
-    infoCell.value = `Petugas: ${petugasNama} (${petugasRole})   |   √ Terlaksana: ${checkCount}   |   X Tidak: ${crossCount}   |   Kepatuhan: ${pct}%`;
+    infoCell.value = isNumericMode
+      ? `Petugas: ${petugasNama} (${petugasRole})   |   Sel Terisi: ${numericFilled}   |   Total Akumulasi: ${numericSum.toLocaleString('id-ID')}`
+      : `Petugas: ${petugasNama} (${petugasRole})   |   √ Terlaksana: ${checkCount}   |   X Tidak: ${crossCount}   |   Kepatuhan: ${pct}%`;
     infoCell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF1E40AF' } };
     infoCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
     infoCell.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -268,6 +281,15 @@ export async function GET(request: Request) {
       cell.border = headerBorder;
     });
 
+    if (isNumericMode) {
+      const totHead = headerRow.getCell(5 + periodCols.length);
+      totHead.value = 'TOTAL';
+      totHead.font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+      totHead.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+      totHead.alignment = { horizontal: 'center', vertical: 'middle' };
+      totHead.border = headerBorder;
+    }
+
     // Data rows
     let currentRowIdx = 6;
     activities.forEach((act, idx) => {
@@ -297,12 +319,32 @@ export async function GET(request: Request) {
       outCell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
       outCell.border = thinBorder;
 
+      let rowSum = 0;
       periodCols.forEach((col, cIdx) => {
         const cell = row.getCell(5 + cIdx);
         const st = entriesMap[`${act.no}_${col.key}`];
         const isHoliday = Boolean(col.holidayName);
         const isSunday = Boolean(col.isSunday);
-        if (st === 'CHECK') {
+        if (isNumericMode) {
+          if (st && st !== 'CHECK' && st !== 'CROSS' && !isNaN(Number(st))) {
+            const num = Number(st);
+            rowSum += num;
+            cell.value = num;
+            cell.numFmt = '#,##0.##';
+            cell.font = { name: 'Calibri', size: 8.5, bold: true, color: { argb: 'FF1E3A8A' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
+          } else if (isHoliday) {
+            cell.value = 'L';
+            cell.font = { name: 'Calibri', size: 8, bold: true, color: { argb: 'FFBE123C' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFE4E6' } };
+          } else if (isSunday) {
+            cell.value = 'M';
+            cell.font = { name: 'Calibri', size: 8, bold: true, color: { argb: 'FFEF4444' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF2F2' } };
+          } else {
+            cell.value = '';
+          }
+        } else if (st === 'CHECK') {
           cell.value = '√';
           cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF15803D' } };
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } };
@@ -325,6 +367,16 @@ export async function GET(request: Request) {
         cell.alignment = { horizontal: 'center', vertical: 'middle' };
         cell.border = thinBorder;
       });
+
+      if (isNumericMode) {
+        const totCell = row.getCell(5 + periodCols.length);
+        totCell.value = rowSum;
+        totCell.numFmt = '#,##0.##';
+        totCell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FF1E3A8A' } };
+        totCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
+        totCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        totCell.border = thinBorder;
+      }
 
       // Dynamic row height so wrapped text never clips
       const linesKeg = Math.ceil((act.kegiatan?.length || 1) / 24);
@@ -364,8 +416,9 @@ export async function GET(request: Request) {
     currentRowIdx += 1;
     ws.mergeCells(`A${currentRowIdx}:${lastColLetter}${currentRowIdx}`);
     const noteCell = ws.getCell(`A${currentRowIdx}`);
-    noteCell.value =
-      'Petunjuk: Isi tanda √ pada periode kegiatan telah dilaksanakan, X jika belum/tidak terlaksana, dan lengkapi catatan/bukti kerja pada dokumen pendukung.';
+    noteCell.value = isNumericMode
+      ? 'Petunjuk: Isi angka realisasi pada setiap kolom periode (jumlah debitur/rekening/nominal sesuai kegiatan). Kolom TOTAL dihitung otomatis.'
+      : 'Petunjuk: Isi tanda √ pada periode kegiatan telah dilaksanakan, X jika belum/tidak terlaksana, dan lengkapi catatan/bukti kerja pada dokumen pendukung.';
     noteCell.font = { name: 'Calibri', size: 8.5, italic: true, color: { argb: 'FF64748B' } };
     noteCell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
     ws.getRow(currentRowIdx).height = 18;

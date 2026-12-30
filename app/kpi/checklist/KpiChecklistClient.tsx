@@ -15,7 +15,7 @@ import {
   type PeriodeTipeKey,
 } from '@/lib/kpiChecklist';
 
-type EntryMap = Record<string, 'CHECK' | 'CROSS'>; // key: `${kegiatanNo}_${kolomKe}`
+type EntryMap = Record<string, string>; // key: `${kegiatanNo}_${kolomKe}` -> 'CHECK' | 'CROSS' | angka (khusus MO)
 
 type DynamicActivity = {
   id?: number;
@@ -50,6 +50,7 @@ export default function KpiChecklistClient({
   const canSwitchAllRoles = ['SUPERADMIN', 'DIREKTUR', 'DIREKSI'].includes(currentUser.role.toUpperCase());
 
   const [kategoriRole, setKategoriRole] = useState<KategoriRoleKey>(defaultKategori);
+  const isNumericMode = kategoriRole === 'MO';
   const [periodeTipe, setPeriodeTipe] = useState<PeriodeTipeKey>('HARIAN');
   const [showKpiBulanan, setShowKpiBulanan] = useState(false);
   const [tahun, setTahun] = useState<number>(initialTahun);
@@ -74,7 +75,7 @@ export default function KpiChecklistClient({
   const [entriesMap, setEntriesMap] = useState<EntryMap>(() => {
     const map: EntryMap = {};
     for (const e of initialEntries) {
-      if (e.status === 'CHECK' || e.status === 'CROSS') {
+      if (e.status && e.status.trim() !== '') {
         map[`${e.kegiatanNo}_${e.kolomKe}`] = e.status;
       }
     }
@@ -102,7 +103,7 @@ export default function KpiChecklistClient({
       const data = await res.json();
       const nextMap: EntryMap = {};
       for (const e of data.entries || []) {
-        if (e.status === 'CHECK' || e.status === 'CROSS') {
+        if (e.status && e.status.trim() !== '') {
           nextMap[`${e.kegiatanNo}_${e.kolomKe}`] = e.status;
         }
       }
@@ -292,21 +293,73 @@ export default function KpiChecklistClient({
     }
   };
 
+  const handleSaveNumericCell = async (kegiatanNo: number, kolomKe: number, rawValue: string) => {
+    if (isReadOnly) return;
+    const cleaned = rawValue.trim().replace(',', '.');
+    const key = `${kegiatanNo}_${kolomKe}`;
+
+    if (cleaned !== '' && isNaN(Number(cleaned))) {
+      toast.error('Isian khusus MO harus berupa angka.');
+      fetchEntries();
+      return;
+    }
+
+    setEntriesMap((prev) => {
+      const copy = { ...prev };
+      if (cleaned === '') delete copy[key];
+      else copy[key] = cleaned;
+      return copy;
+    });
+
+    try {
+      const res = await fetch('/api/kpi/checklist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: selectedUserId,
+          kategoriRole,
+          periodeTipe,
+          tahun,
+          bulan: periodeTipe === 'HARIAN' || periodeTipe === 'MINGGUAN' ? bulan : 0,
+          kegiatanNo,
+          kolomKe,
+          status: cleaned,
+        }),
+      });
+      if (!res.ok) {
+        const json = await res.json();
+        throw new Error(json.error || 'Gagal menyimpan angka.');
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Gagal menyimpan angka.');
+      fetchEntries();
+    }
+  };
+
   // Stats
   const stats = useMemo(() => {
     let checkCount = 0;
     let crossCount = 0;
+    let numericFilled = 0;
+    let numericSum = 0;
     for (const act of activities) {
       for (const col of periodCols) {
         const st = entriesMap[`${act.no}_${col.key}`];
-        if (st === 'CHECK') checkCount += 1;
-        else if (st === 'CROSS') crossCount += 1;
+        if (isNumericMode) {
+          if (st !== undefined && st !== '' && !isNaN(Number(st))) {
+            numericFilled += 1;
+            numericSum += Number(st);
+          }
+        } else {
+          if (st === 'CHECK') checkCount += 1;
+          else if (st === 'CROSS') crossCount += 1;
+        }
       }
     }
     const totalFilled = checkCount + crossCount;
     const pct = totalFilled > 0 ? Math.round((checkCount / totalFilled) * 100) : 0;
-    return { checkCount, crossCount, totalFilled, pct };
-  }, [activities, periodCols, entriesMap]);
+    return { checkCount, crossCount, totalFilled, pct, numericFilled, numericSum };
+  }, [activities, periodCols, entriesMap, isNumericMode]);
 
   const selectedUserObj = usersList.find((u) => u.id === selectedUserId);
 
@@ -572,13 +625,30 @@ export default function KpiChecklistClient({
           }}
         >
           <div style={{ color: '#475569' }}>
-            Klik kolom periode untuk menandai: <strong style={{ color: '#16a34a' }}>√ Terlaksana</strong> →{' '}
-            <strong style={{ color: '#dc2626' }}>X Belum/Tidak Terlaksana</strong> → <strong>Kosong</strong>
+            {isNumericMode ? (
+              <>
+                Mode Angka (Khusus MO): Ketik <strong>angka realisasi</strong> pada kolom periode (otomatis tersimpan saat keluar sel / tekan Enter).
+              </>
+            ) : (
+              <>
+                Klik kolom periode untuk menandai: <strong style={{ color: '#16a34a' }}>√ Terlaksana</strong> →{' '}
+                <strong style={{ color: '#dc2626' }}>X Belum/Tidak Terlaksana</strong> → <strong>Kosong</strong>
+              </>
+            )}
           </div>
           <div style={{ display: 'flex', gap: 14, fontWeight: 700 }}>
-            <span style={{ color: '#16a34a' }}>√ Terlaksana: {stats.checkCount}</span>
-            <span style={{ color: '#dc2626' }}>X Tidak: {stats.crossCount}</span>
-            <span style={{ color: '#2563eb' }}>Kepatuhan: {stats.pct}%</span>
+            {isNumericMode ? (
+              <>
+                <span style={{ color: '#2563eb' }}>Sel Terisi: {stats.numericFilled}</span>
+                <span style={{ color: '#15803d' }}>Total Akumulasi: {stats.numericSum.toLocaleString('id-ID')}</span>
+              </>
+            ) : (
+              <>
+                <span style={{ color: '#16a34a' }}>√ Terlaksana: {stats.checkCount}</span>
+                <span style={{ color: '#dc2626' }}>X Tidak: {stats.crossCount}</span>
+                <span style={{ color: '#2563eb' }}>Kepatuhan: {stats.pct}%</span>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -664,7 +734,7 @@ export default function KpiChecklistClient({
                       style={{
                         border: '1px solid #cbd5e1',
                         padding: '6px 3px',
-                        minWidth: periodeTipe === 'HARIAN' ? 34 : 82,
+                        minWidth: periodeTipe === 'HARIAN' ? (isNumericMode ? 52 : 34) : 82,
                         textAlign: 'center',
                         whiteSpace: 'nowrap',
                         background: thBg,
@@ -681,13 +751,28 @@ export default function KpiChecklistClient({
                     </th>
                   );
                 })}
+                {isNumericMode && (
+                  <th
+                    style={{
+                      border: '1px solid #cbd5e1',
+                      padding: '8px 6px',
+                      minWidth: 74,
+                      textAlign: 'center',
+                      background: '#1e3a8a',
+                      color: 'white',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    TOTAL
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
               {activities.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={4 + (isReadOnly ? 0 : 1) + periodCols.length}
+                    colSpan={4 + (isReadOnly ? 0 : 1) + periodCols.length + (isNumericMode ? 1 : 0)}
                     style={{ padding: 24, textAlign: 'center', color: '#64748b' }}
                   >
                     Belum ada kegiatan pada checklist ini.
@@ -756,9 +841,70 @@ export default function KpiChecklistClient({
                       </td>
                     )}
                   {periodCols.map((col) => {
-                    const status = entriesMap[`${act.no}_${col.key}`] || '';
+                    const key = `${act.no}_${col.key}`;
+                    const status = entriesMap[key] || '';
                     const isHoliday = Boolean(col.holidayName);
                     const isSunday = Boolean(col.isSunday);
+
+                    if (isNumericMode) {
+                      const hasVal = status !== '' && status !== 'CHECK' && status !== 'CROSS';
+                      const numBg = hasVal
+                        ? '#eff6ff'
+                        : isHoliday
+                        ? '#ffe4e6'
+                        : isSunday
+                        ? '#fef2f2'
+                        : 'white';
+                      return (
+                        <td
+                          key={col.key}
+                          style={{
+                            border: '1px solid #e2e8f0',
+                            padding: 2,
+                            textAlign: 'center',
+                            background: numBg,
+                            height: 38,
+                          }}
+                          title={`${act.kegiatan} - ${col.label}`}
+                        >
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            disabled={isReadOnly}
+                            value={status === 'CHECK' || status === 'CROSS' ? '' : status}
+                            placeholder={isHoliday ? 'L' : isSunday ? 'M' : ''}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setEntriesMap((prev) => {
+                                const copy = { ...prev };
+                                if (val === '') delete copy[key];
+                                else copy[key] = val;
+                                return copy;
+                              });
+                            }}
+                            onBlur={(e) => handleSaveNumericCell(act.no, col.key, e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                (e.target as HTMLInputElement).blur();
+                              }
+                            }}
+                            style={{
+                              width: '100%',
+                              minWidth: periodeTipe === 'HARIAN' ? 44 : 68,
+                              height: 32,
+                              border: 'none',
+                              outline: 'none',
+                              background: 'transparent',
+                              textAlign: 'center',
+                              fontSize: '0.78rem',
+                              fontWeight: hasVal ? 700 : 500,
+                              color: hasVal ? '#1e3a8a' : '#94a3b8',
+                            }}
+                          />
+                        </td>
+                      );
+                    }
+
                     const cellBg =
                       status === 'CHECK'
                         ? '#dcfce7'
@@ -820,6 +966,28 @@ export default function KpiChecklistClient({
                       </td>
                     );
                   })}
+                  {isNumericMode && (() => {
+                    const rowSum = periodCols.reduce((acc, col) => {
+                      const raw = entriesMap[`${act.no}_${col.key}`];
+                      const num = raw && !isNaN(Number(raw)) ? Number(raw) : 0;
+                      return acc + num;
+                    }, 0);
+                    return (
+                      <td
+                        style={{
+                          border: '1px solid #cbd5e1',
+                          padding: '6px 8px',
+                          textAlign: 'center',
+                          fontWeight: 800,
+                          background: '#eff6ff',
+                          color: '#1e3a8a',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {rowSum.toLocaleString('id-ID')}
+                      </td>
+                    );
+                  })()}
                 </tr>
                 ))
               )}
@@ -869,7 +1037,9 @@ export default function KpiChecklistClient({
         )}
 
         <div style={{ marginTop: 10, fontSize: '0.78rem', color: '#64748b', fontStyle: 'italic' }}>
-          Petunjuk: Isi tanda √ pada periode kegiatan telah dilaksanakan, X jika belum/tidak terlaksana, dan lengkapi catatan/bukti kerja pada dokumen pendukung.
+          {isNumericMode
+            ? 'Petunjuk: Isi angka realisasi pada setiap kolom periode (jumlah debitur/rekening/nominal sesuai kegiatan). Kolom TOTAL dihitung otomatis.'
+            : 'Petunjuk: Isi tanda √ pada periode kegiatan telah dilaksanakan, X jika belum/tidak terlaksana, dan lengkapi catatan/bukti kerja pada dokumen pendukung.'}
         </div>
       </div>
       )}
