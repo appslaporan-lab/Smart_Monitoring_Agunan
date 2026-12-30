@@ -48,6 +48,7 @@ const MODULES: ModuleDef[] = [
 
 const MENU_CONFIG: MenuItem[] = [
   { href: '/kelolaan', label: 'Kelolaan Kredit, Deposito & Tabungan', roles: ["MO","MARKETING","AO","FO","CS","KEPALA_KAS","KASUBAG_KREDIT","KASUBAG_KREDIT_PUSAT_1","KASUBAG_KREDIT_PUSAT_2","KASUBAG_KREDIT_CABANG","KABAG_MARKETING","KABAG_MARKETING_PUSAT_1","KABAG_MARKETING_PUSAT_2","KABAG_OPERASIONAL","PIMPINAN_CABANG","KASUBAG_REMEDIAL","DIREKSI","DIREKTUR","SUPERADMIN","SPI"], icon: FolderKanban, module: 'kelolaan' },
+  { href: '/marketing/dashboard', label: 'Dashboard MO', roles: ["MO","MARKETING","AO","FO","CS","KEPALA_KAS","KASUBAG_KREDIT","KASUBAG_KREDIT_PUSAT_1","KASUBAG_KREDIT_PUSAT_2","KASUBAG_KREDIT_CABANG","KABAG_MARKETING","KABAG_MARKETING_PUSAT_1","KABAG_MARKETING_PUSAT_2","KABAG_OPERASIONAL","PIMPINAN_CABANG","KASUBAG_REMEDIAL","DIREKSI","DIREKTUR","SUPERADMIN","SPI"], icon: LayoutDashboard, module: 'marketing' },
   { href: '/marketing', label: 'Aktivitas Marketing Harian', roles: ["MO","MARKETING","AO","FO","CS","KEPALA_KAS","KASUBAG_KREDIT","KASUBAG_KREDIT_PUSAT_1","KASUBAG_KREDIT_PUSAT_2","KASUBAG_KREDIT_CABANG","KABAG_MARKETING","KABAG_MARKETING_PUSAT_1","KABAG_MARKETING_PUSAT_2","KABAG_OPERASIONAL","PIMPINAN_CABANG","KASUBAG_REMEDIAL","DIREKSI","DIREKTUR","SUPERADMIN","SPI"], icon: Briefcase, module: 'marketing' },
   { href: '/absensi', label: 'Absensi Harian (GPS)', roles: 'all', icon: MapPin, module: 'absensi' },
   { href: '/absensi/cuti', label: 'Pengajuan & Saldo Cuti', roles: 'all', icon: CalendarDays, module: 'absensi' },
