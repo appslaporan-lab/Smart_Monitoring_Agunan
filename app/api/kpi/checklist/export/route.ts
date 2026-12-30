@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/session';
+import { getMoHarianAutoEntries, mergeManualWithMoAuto } from '@/lib/moAutoSync';
 import {
   BULAN_NAMES,
   CHECKLIST_DATA,
@@ -74,7 +75,7 @@ export async function GET(request: Request) {
           tahun,
           bulan: normalizedBulan,
         },
-        select: { kegiatanNo: true, kolomKe: true, status: true },
+        select: { kegiatanNo: true, kolomKe: true, status: true, catatan: true },
       }),
       prisma.kpiChecklistItem.count({
         where: { kategoriRole, periodeTipe },
@@ -93,8 +94,15 @@ export async function GET(request: Request) {
     }
 
     const isNumericMode = kategoriRole === 'MO';
+    const finalEntries =
+      kategoriRole === 'MO' && periodeTipe === 'HARIAN'
+        ? mergeManualWithMoAuto(
+            entries,
+            await getMoHarianAutoEntries(targetUserId, tahun, bulanParam)
+          )
+        : entries;
     const entriesMap: Record<string, string> = {};
-    for (const e of entries) {
+    for (const e of finalEntries) {
       if (e.status && e.status.trim() !== '') {
         entriesMap[`${e.kegiatanNo}_${e.kolomKe}`] = e.status;
       }

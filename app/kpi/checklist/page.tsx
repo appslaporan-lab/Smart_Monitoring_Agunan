@@ -2,6 +2,7 @@ import { getCurrentUser } from '@/lib/session';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { CHECKLIST_DATA, getDefaultChecklistKategori } from '@/lib/kpiChecklist';
+import { getMoHarianAutoEntries, mergeManualWithMoAuto } from '@/lib/moAutoSync';
 import KpiChecklistClient from './KpiChecklistClient';
 
 export const dynamic = 'force-dynamic';
@@ -36,7 +37,7 @@ export default async function KpiChecklistPage() {
   const tahun = now.getFullYear();
   const bulan = now.getMonth() + 1;
 
-  const [initialEntries, usersList, existingItemCount] = await Promise.all([
+  const [rawInitialEntries, usersList, existingItemCount] = await Promise.all([
     prisma.kpiChecklistEntry.findMany({
       where: {
         userId: user.id,
@@ -90,6 +91,14 @@ export default async function KpiChecklistPage() {
     orderBy: { no: 'asc' },
     select: { id: true, no: true, kegiatan: true, uraian: true, output: true },
   });
+
+  const initialEntries =
+    defaultKategori === 'MO'
+      ? mergeManualWithMoAuto(
+          rawInitialEntries,
+          await getMoHarianAutoEntries(user.id, tahun, bulan)
+        )
+      : rawInitialEntries;
 
   return (
     <KpiChecklistClient

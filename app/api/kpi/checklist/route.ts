@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/session';
+import { getMoHarianAutoEntries, mergeManualWithMoAuto } from '@/lib/moAutoSync';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
   const targetUserId = isSupervisor ? requestedUserId : user.id;
 
   try {
-    const entries = await prisma.kpiChecklistEntry.findMany({
+    const manualEntries = await prisma.kpiChecklistEntry.findMany({
       where: {
         userId: targetUserId,
         kategoriRole,
@@ -56,6 +57,14 @@ export async function GET(request: Request) {
         catatan: true,
       },
     });
+
+    const entries =
+      kategoriRole === 'MO' && periodeTipe === 'HARIAN'
+        ? mergeManualWithMoAuto(
+            manualEntries,
+            await getMoHarianAutoEntries(targetUserId, tahun, bulan)
+          )
+        : manualEntries;
 
     return NextResponse.json({ entries, targetUserId });
   } catch (error: any) {

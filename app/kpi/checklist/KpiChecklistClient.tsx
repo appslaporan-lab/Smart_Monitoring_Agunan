@@ -627,7 +627,12 @@ export default function KpiChecklistClient({
           <div style={{ color: '#475569' }}>
             {isNumericMode ? (
               <>
-                Mode Angka (Khusus MO): Ketik <strong>angka realisasi</strong> pada kolom periode (otomatis tersimpan saat keluar sel / tekan Enter).
+                Mode Angka (Khusus MO): Ketik <strong>angka realisasi</strong> pada kolom periode (otomatis tersimpan).{' '}
+                {periodeTipe === 'HARIAN' && (
+                  <span style={{ color: '#047857', fontWeight: 600 }}>
+                    • Baris No. 4 otomatis tersinkron dari <strong>Input Realisasi Harian MO</strong>, dan No. 10–12 dari <strong>Collecting Kredit</strong>.
+                  </span>
+                )}
               </>
             ) : (
               <>
@@ -785,7 +790,17 @@ export default function KpiChecklistClient({
                       {idx + 1}
                     </td>
                     <td style={{ border: '1px solid #e2e8f0', padding: '8px 10px', fontWeight: 600, color: '#0f172a' }}>
-                      {act.kegiatan}
+                      <div>{act.kegiatan}</div>
+                      {isNumericMode && periodeTipe === 'HARIAN' && act.no === 4 && (
+                        <span style={{ display: 'inline-block', marginTop: 3, padding: '1px 6px', borderRadius: 4, background: '#dcfce7', color: '#15803d', fontSize: '0.68rem', fontWeight: 700 }}>
+                          Auto: Realisasi Harian MO (Rp)
+                        </span>
+                      )}
+                      {isNumericMode && periodeTipe === 'HARIAN' && [10, 11, 12].includes(act.no) && (
+                        <span style={{ display: 'inline-block', marginTop: 3, padding: '1px 6px', borderRadius: 4, background: '#e0e7ff', color: '#3730a3', fontSize: '0.68rem', fontWeight: 700 }}>
+                          Auto: Collecting Kredit
+                        </span>
+                      )}
                     </td>
                     <td style={{ border: '1px solid #e2e8f0', padding: '8px 10px', color: '#334155', lineHeight: 1.4 }}>
                       {act.uraian}
