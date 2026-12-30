@@ -15,6 +15,7 @@ import {
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import { MARKETING_KEGIATAN_LIST } from '@/lib/marketingConfig';
+import RencanaKunjunganTab from './RencanaKunjunganTab';
 
 type DailyRowState = {
   target: number;
@@ -51,6 +52,7 @@ function getTodayWib(): string {
 
 export default function MarketingClient({ currentUser, isSupervisor, usersList }: Props) {
   const isReadOnly = currentUser.role.toUpperCase() === 'SPI';
+  const [activeTab, setActiveTab] = useState<'RENCANA' | 'REKAP_KPI'>('RENCANA');
   const [tanggal, setTanggal] = useState<string>(getTodayWib());
   const [selectedUserId, setSelectedUserId] = useState<number>(
     isSupervisor ? usersList[0]?.id || currentUser.id : currentUser.id
@@ -224,6 +226,42 @@ export default function MarketingClient({ currentUser, isSupervisor, usersList }
         </span>
       </div>
 
+      {/* Tab Switcher */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          onClick={() => setActiveTab('RENCANA')}
+          style={{
+            padding: '9px 18px',
+            borderRadius: 10,
+            border: 'none',
+            background: activeTab === 'RENCANA' ? '#2563eb' : '#f1f5f9',
+            color: activeTab === 'RENCANA' ? 'white' : '#334155',
+            fontWeight: 700,
+            fontSize: '0.86rem',
+            cursor: 'pointer',
+          }}
+        >
+          Pengajuan Pagi, Approval & Ricek Sore (&lt;90% Peringatan)
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('REKAP_KPI')}
+          style={{
+            padding: '9px 18px',
+            borderRadius: 10,
+            border: 'none',
+            background: activeTab === 'REKAP_KPI' ? '#2563eb' : '#f1f5f9',
+            color: activeTab === 'REKAP_KPI' ? 'white' : '#334155',
+            fontWeight: 700,
+            fontSize: '0.86rem',
+            cursor: 'pointer',
+          }}
+        >
+          Rekap 8 Kegiatan Marketing (Sync KPI Harian MO)
+        </button>
+      </div>
+
       {/* Filter Bar */}
       <div className="card" style={{ padding: 14, marginBottom: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -261,6 +299,16 @@ export default function MarketingClient({ currentUser, isSupervisor, usersList }
         </div>
       </div>
 
+      {activeTab === 'RENCANA' ? (
+        <RencanaKunjunganTab
+          tanggal={tanggal}
+          selectedUserId={selectedUserId}
+          onSelectUserId={(id) => setSelectedUserId(id)}
+          isSupervisor={isSupervisor}
+          isReadOnly={isReadOnly}
+        />
+      ) : (
+      <>
       {/* Table 1: Input Aktivitas Marketing Harian */}
       <div className="card" style={{ padding: 18, marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
@@ -393,6 +441,8 @@ export default function MarketingClient({ currentUser, isSupervisor, usersList }
           </table>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

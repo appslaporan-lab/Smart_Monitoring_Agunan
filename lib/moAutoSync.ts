@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { MARKETING_KEGIATAN_LIST } from '@/lib/marketingConfig';
+import { MARKETING_KEGIATAN_LIST, RENCANA_KATEGORI_LIST } from '@/lib/marketingConfig';
 
 export type MoAutoEntry = {
   kegiatanNo: number;
@@ -32,7 +32,7 @@ export async function getMoHarianAutoEntries(
 
   const monthPrefix = `${tahun}-${String(bulan).padStart(2, '0')}`;
 
-  const [realisasis, kunjungans, marketings] = await Promise.all([
+  const [realisasis, kunjungans, marketings, rencanaDocs] = await Promise.all([
     prisma.realisasiHarianMO.findMany({
       where: {
         userId,
@@ -73,6 +73,19 @@ export async function getMoHarianAutoEntries(
         tanggal: true,
         jenisKegiatan: true,
         realisasi: true,
+      },
+    }),
+    prisma.rencanaKunjunganHarianMO.findMany({
+      where: {
+        userId,
+        tanggal: { startsWith: monthPrefix },
+      },
+      select: {
+        tanggal: true,
+        items: {
+          where: { terlaksana: true },
+          select: { kategori: true },
+        },
       },
     }),
   ]);
@@ -175,6 +188,23 @@ export async function getMoHarianAutoEntries(
     if (!dayNum || dayNum < 1 || dayNum > 31) continue;
     const key = `${kpiNo}_${dayNum}`;
     marketingAgg[key] = (marketingAgg[key] || 0) + (Number(m.realisasi) || 0);
+  }
+
+  // Tambahkan juga realisasi kunjungan yang terlaksana dari RencanaKunjunganHarianMO
+  const rencanaKatToKpiNo: Record<string, number> = {};
+  for (const def of RENCANA_KATEGORI_LIST) {
+    if (def.kpiMoNo > 0) rencanaKatToKpiNo[def.kode] = def.kpiMoNo;
+  }
+
+  for (const doc of rencanaDocs) {
+    const dayNum = Number(doc.tanggal.slice(8, 10));
+    if (!dayNum || dayNum < 1 || dayNum > 31) continue;
+    for (const it of doc.items) {
+      const kpiNo = rencanaKatToKpiNo[it.kategori];
+      if (!kpiNo) continue;
+      const key = `${kpiNo}_${dayNum}`;
+      marketingAgg[key] = (marketingAgg[key] || 0) + 1;
+    }
   }
 
   for (const [key, totalReal] of Object.entries(marketingAgg)) {

@@ -150,6 +150,7 @@ model User {
   kpiBulananScores    KpiBulananPenilaian[]
   laporanMingguanMo   LaporanMingguanMO[]
   aktivitasMarketing  AktivitasMarketingHarian[]
+  rencanaKunjunganMo  RencanaKunjunganHarianMO[]
   absensiLogs         AbsensiLog[]
   pengajuanCutis      PengajuanCuti[]
 }
@@ -846,4 +847,49 @@ model AktivitasMarketingHarian {
   @@unique([userId, tanggal, jenisKegiatan])
   @@index([userId, tanggal])
   @@index([tanggal])
+}
+
+model RencanaKunjunganHarianMO {
+  id                 Int                   @id @default(autoincrement())
+  userId             Int
+  user               User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tanggal            String
+  statusPagi         String                @default("DRAFT")
+  disetujuiOlehId    Int?
+  disetujuiOlehNama  String?
+  disetujuiAt        DateTime?
+  catatanPagi        String?               @db.Text
+  statusSore         String                @default("BELUM_RICEK")
+  diricekOlehId      Int?
+  diricekOlehNama    String?
+  diricekAt          DateTime?
+  catatanSore        String?               @db.Text
+  totalRencana       Int                   @default(0)
+  totalTerlaksana    Int                   @default(0)
+  pencapaianPct      Float                 @default(0)
+  peringatanKurang90 Boolean               @default(false)
+  items              RencanaKunjunganItem[]
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  @@unique([userId, tanggal])
+  @@index([tanggal])
+  @@index([userId, tanggal])
+}
+
+model RencanaKunjunganItem {
+  id             Int                      @id @default(autoincrement())
+  rencanaId      Int
+  rencana        RencanaKunjunganHarianMO @relation(fields: [rencanaId], references: [id], onDelete: Cascade)
+  kategori       String
+  namaNasabah    String
+  lokasi         String?
+  keterangan     String?                  @db.Text
+  terlaksana     Boolean                  @default(false)
+  hasilRealisasi String?                  @db.Text
+  waktuRealisasi DateTime?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+
+  @@index([rencanaId])
 }
