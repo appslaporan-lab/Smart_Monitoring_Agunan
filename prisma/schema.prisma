@@ -147,6 +147,7 @@ model User {
   activityLogs       ActivityLog[]
   notifications      Notification[]
   kpiChecklistEntries KpiChecklistEntry[]
+  kpiBulananScores    KpiBulananPenilaian[]
   absensiLogs         AbsensiLog[]
   pengajuanCutis      PengajuanCuti[]
 }
@@ -783,4 +784,27 @@ model PengajuanCuti {
   @@index([userId, status])
   @@index([status])
   @@index([tanggalMulai])
+}
+
+model KpiBulananPenilaian {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kategoriRole String
+  tahun        Int
+  bulan        Int
+  pekerjaan    String   @db.Text
+  kesalahan    String   @db.Text
+  atasan       String   @db.Text
+  totalPekerjaan Int    @default(0)
+  totalKesalahan Int    @default(0)
+  totalAtasan    Int    @default(0)
+  skorAkhir      Int    @default(0)
+  grade          String @default("E")
+  dinilaiOleh    String?
+  catatan        String? @db.Text
+  updatedAt      DateTime @updatedAt
+
+  @@unique([userId, kategoriRole, tahun, bulan])
+  @@index([userId, tahun, bulan])
 }

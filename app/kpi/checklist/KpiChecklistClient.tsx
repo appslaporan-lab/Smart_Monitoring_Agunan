@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { ClipboardCheck, FileSpreadsheet, RefreshCw, Check, X, Lock, Plus, Pencil, Trash2 } from 'lucide-react';
+import { ClipboardCheck, FileSpreadsheet, RefreshCw, Check, X, Lock, Plus, Pencil, Trash2, Award } from 'lucide-react';
 import toast from 'react-hot-toast';
+import KpiBulananTab from './KpiBulananTab';
 import {
   BULAN_NAMES,
   CHECKLIST_DATA,
@@ -50,6 +51,7 @@ export default function KpiChecklistClient({
 
   const [kategoriRole, setKategoriRole] = useState<KategoriRoleKey>(defaultKategori);
   const [periodeTipe, setPeriodeTipe] = useState<PeriodeTipeKey>('HARIAN');
+  const [showKpiBulanan, setShowKpiBulanan] = useState(false);
   const [tahun, setTahun] = useState<number>(initialTahun);
   const [bulan, setBulan] = useState<number>(initialBulan);
   const [selectedUserId, setSelectedUserId] = useState<number>(currentUser.id);
@@ -452,15 +454,18 @@ export default function KpiChecklistClient({
       {/* Period Tabs + Filters */}
       <div className="card" style={{ padding: 16, marginBottom: 18 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          {/* 5 Period Tabs */}
+          {/* 5 Period Tabs + KPI Bulanan Tab */}
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {(Object.keys(PERIODE_TIPE_META) as PeriodeTipeKey[]).map((pKey) => {
-              const active = periodeTipe === pKey;
+              const active = !showKpiBulanan && periodeTipe === pKey;
               return (
                 <button
                   key={pKey}
                   type="button"
-                  onClick={() => setPeriodeTipe(pKey)}
+                  onClick={() => {
+                    setShowKpiBulanan(false);
+                    setPeriodeTipe(pKey);
+                  }}
                   style={{
                     padding: '7px 14px',
                     borderRadius: 8,
@@ -476,11 +481,31 @@ export default function KpiChecklistClient({
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setShowKpiBulanan(true)}
+              style={{
+                padding: '7px 14px',
+                borderRadius: 8,
+                border: showKpiBulanan ? 'none' : '1px solid #93c5fd',
+                background: showKpiBulanan ? '#2563eb' : '#eff6ff',
+                color: showKpiBulanan ? 'white' : '#1d4ed8',
+                fontWeight: 700,
+                fontSize: '0.84rem',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <Award size={15} />
+              KPI Bulanan
+            </button>
           </div>
 
           {/* Year, Month, User selectors */}
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            {(periodeTipe === 'HARIAN' || periodeTipe === 'MINGGUAN') && (
+            {(showKpiBulanan || periodeTipe === 'HARIAN' || periodeTipe === 'MINGGUAN') && (
               <select
                 className="inputField"
                 style={{ width: 'auto', padding: '7px 12px', fontSize: '0.85rem' }}
@@ -558,7 +583,18 @@ export default function KpiChecklistClient({
         </div>
       </div>
 
-      {/* Checklist Matrix Table */}
+      {/* Checklist Matrix Table OR KPI Bulanan Tab */}
+      {showKpiBulanan ? (
+        <KpiBulananTab
+          userId={selectedUserId}
+          userNama={selectedUserObj?.nama || currentUser.nama}
+          kategoriRole={kategoriRole}
+          tahun={tahun}
+          bulan={bulan}
+          isReadOnly={isReadOnly}
+          currentUserNama={currentUser.nama}
+        />
+      ) : (
       <div className="card" style={{ padding: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
           <div style={{ flex: 1, textAlign: 'center' }}>
@@ -836,6 +872,7 @@ export default function KpiChecklistClient({
           Petunjuk: Isi tanda √ pada periode kegiatan telah dilaksanakan, X jika belum/tidak terlaksana, dan lengkapi catatan/bukti kerja pada dokumen pendukung.
         </div>
       </div>
+      )}
 
       {/* Modal Tambah / Edit Kegiatan */}
       {modalOpen && (
