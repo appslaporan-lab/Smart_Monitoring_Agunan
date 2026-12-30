@@ -148,6 +148,7 @@ model User {
   notifications      Notification[]
   kpiChecklistEntries KpiChecklistEntry[]
   kpiBulananScores    KpiBulananPenilaian[]
+  laporanMingguanMo   LaporanMingguanMO[]
   absensiLogs         AbsensiLog[]
   pengajuanCutis      PengajuanCuti[]
 }
@@ -807,4 +808,24 @@ model KpiBulananPenilaian {
 
   @@unique([userId, kategoriRole, tahun, bulan])
   @@index([userId, tahun, bulan])
+}
+
+model LaporanMingguanMO {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tahun         Int
+  bulan         Int
+  mingguKe      Int
+  kreditData    String   @db.Text
+  danaData      String   @db.Text
+  kegiatanData  String   @db.Text
+  kualitasData  String   @db.Text
+  penagihanData String   @db.Text
+  catatan       String?  @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, tahun, bulan, mingguKe])
+  @@index([tahun, bulan, mingguKe])
 }
