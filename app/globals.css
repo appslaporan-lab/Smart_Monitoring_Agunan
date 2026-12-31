@@ -1119,3 +1119,64 @@ button, input, select, textarea {
   0%, 100% { opacity: 1; }
   50% { opacity: .5; }
 }
+
+
+/* ==========================================================================
+   TIDY ROLE-SPECIFIC SIDEBAR & TOPBAR POLISH
+   ========================================================================== */
+.app-sidebar {
+  width: 268px !important;
+  padding: 16px 0 !important;
+}
+
+.app-sidebar-header {
+  padding: 0 16px 12px !important;
+  margin-bottom: 4px !important;
+}
+
+.module-switcher {
+  gap: 3px !important;
+  padding: 0 12px 10px !important;
+  margin-bottom: 6px !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.module-switcher-item {
+  gap: 8px !important;
+  padding: 7px 10px !important;
+  border-radius: 9px !important;
+  font-size: 0.78rem !important;
+  color: #475569 !important;
+}
+
+.app-sidebar-nav {
+  gap: 2px !important;
+  padding: 4px 12px 10px !important;
+}
+
+.sidebar-link {
+  gap: 10px !important;
+  padding: 8px 11px !important;
+  border-radius: 10px !important;
+  font-size: 0.84rem !important;
+  color: #475569 !important;
+}
+
+.sidebar-link svg {
+  width: 17px !important;
+  height: 17px !important;
+  flex-shrink: 0 !important;
+}
+
+.app-sidebar-footer {
+  padding: 12px 16px 4px !important;
+}
+
+.app-topbar {
+  padding: 12px 28px !important;
+}
+
+.app-content {
+  padding: 22px 28px !important;
+  max-width: 1480px !important;
+}

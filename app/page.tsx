@@ -1,11 +1,14 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { format, differenceInDays } from 'date-fns';
 import AgunanStatusChart from './AgunanStatusChart';
 
 import MasterDashboardCharts from './MasterDashboardCharts';
 import { getKantorGroup } from '@/lib/kantor';
+import { getCurrentUser } from '@/lib/session';
+import { getRoleWorkspaceMeta } from '@/lib/roleWorkspace';
 
 
 export const dynamic = 'force-dynamic';
@@ -50,7 +53,19 @@ const statusClass = (status: string) => {
 };
 
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams?: { view?: string };
+}) {
+  const user = getCurrentUser();
+  if (user && searchParams?.view !== 'agunan') {
+    const meta = getRoleWorkspaceMeta(user.role);
+    if (meta.defaultHome && !meta.defaultHome.startsWith('/?')) {
+      redirect(meta.defaultHome);
+    }
+  }
+
   const agunans = await fetchAgunans();
 
   // --- NEW DASHBOARD DATA ---

@@ -3,131 +3,507 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { 
-  LogOut, Trophy, Shield, LayoutDashboard, PlusCircle, FileSpreadsheet, Users, ClipboardCheck,
-  FileText, ShieldCheck, Archive, FileSignature, PackageOpen, CheckCircle2,
-  UserCog, Wallet, TrendingUp, BarChart3, Settings, Activity, FileCheck2, Scale, MapPin, CalendarDays, Briefcase, FolderKanban,
-  Building2, Landmark, UserCheck, ChevronDown, ChevronRight
+import {
+  LogOut,
+  Trophy,
+  Shield,
+  LayoutDashboard,
+  PlusCircle,
+  FileSpreadsheet,
+  Users,
+  ClipboardCheck,
+  FileText,
+  ShieldCheck,
+  Archive,
+  FileSignature,
+  PackageOpen,
+  CheckCircle2,
+  UserCog,
+  Wallet,
+  TrendingUp,
+  BarChart3,
+  Settings,
+  Activity,
+  FileCheck2,
+  Scale,
+  MapPin,
+  CalendarDays,
+  Briefcase,
+  FolderKanban,
+  Building2,
+  Landmark,
+  UserCheck,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react';
+import { getRoleWorkspaceMeta } from '@/lib/roleWorkspace';
 
-type MenuItem = { href: string; label: string; roles: string[] | 'all'; icon: any; module: string; submenu?: string };
+type MenuItem = {
+  href: string;
+  label: string;
+  roles: string[] | 'all';
+  icon: any;
+  module: string;
+  submenu?: string;
+};
 type ModuleDef = { key: string; label: string; icon: any; pathPrefix: string };
 
-const SUBROGASI_ROLES = [
+const MANAGEMENT_ROLES = [
   'SUPERADMIN',
-  'KASUBAG_REMEDIAL',
-  'ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG',
-  'KASUBAG_PUSAT', 'KASUBAG_CABANG',
-  'KASUBAG_KREDIT', 'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG',
+  'DIREKTUR',
+  'DIREKSI',
+  'PIMPINAN_CABANG',
+  'KABAG_OPERASIONAL',
+  'KABAG_MARKETING',
+  'KABAG_MARKETING_PUSAT_1',
+  'KABAG_MARKETING_PUSAT_2',
+  'KASUBAG_KREDIT',
+  'KASUBAG_KREDIT_PUSAT_1',
+  'KASUBAG_KREDIT_PUSAT_2',
+  'KASUBAG_KREDIT_CABANG',
   'KEPALA_KAS',
-  'KABAG_OPERASIONAL', 'KABAG_MARKETING', 'KABAG_MARKETING_PUSAT_1', 'KABAG_MARKETING_PUSAT_2',
-  'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI',
-  'AKUNTING_PUSAT', 'TELLER', 'MO', 'MARKETING', 'AO',
+  'KASUBAG_REMEDIAL',
+  'SPI',
+];
+
+const MARKETING_ROLES = ['MO', 'MARKETING', 'AO', 'FO', ...MANAGEMENT_ROLES];
+
+const TELLER_ROLES = [
+  'TELLER',
+  'KEPALA_KAS',
+  'KASUBAG_OPERASIONAL',
+  'KASUBAG_PUSAT',
+  'KASUBAG_CABANG',
+  'KABAG_OPERASIONAL',
+  'PIMPINAN_CABANG',
+  'DIREKSI',
+  'DIREKTUR',
+  'SUPERADMIN',
   'SPI',
 ];
 
 const AGUNAN_ROLES = [
-  'ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG',
-  'KASUBAG_PUSAT', 'KASUBAG_CABANG',
-  'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG',
-  'KEPALA_KAS', 'KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'SPI', 'DIREKTUR', 'DIREKSI',
+  'ADM_KREDIT_PUSAT',
+  'ADM_KREDIT_CABANG',
+  'KASUBAG_PUSAT',
+  'KASUBAG_CABANG',
+  'KASUBAG_KREDIT_PUSAT_1',
+  'KASUBAG_KREDIT_PUSAT_2',
+  'KASUBAG_KREDIT_CABANG',
+  'KEPALA_KAS',
+  'KABAG_OPERASIONAL',
+  'PIMPINAN_CABANG',
+  'SPI',
+  'DIREKTUR',
+  'DIREKSI',
   'SUPERADMIN',
 ];
 
-const MARKETING_ROLES = [
-  'MO', 'MARKETING', 'AO', 'FO', 'CS',
-  'KEPALA_KAS', 'KASUBAG_KREDIT', 'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG',
-  'KABAG_MARKETING', 'KABAG_MARKETING_PUSAT_1', 'KABAG_MARKETING_PUSAT_2',
-  'KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'KASUBAG_REMEDIAL', 'DIREKSI', 'DIREKTUR', 'SUPERADMIN', 'SPI',
+const SUBROGASI_ROLES = [
+  'SUPERADMIN',
+  'KASUBAG_REMEDIAL',
+  'ADM_KREDIT_PUSAT',
+  'ADM_KREDIT_CABANG',
+  'KASUBAG_PUSAT',
+  'KASUBAG_CABANG',
+  'KASUBAG_KREDIT',
+  'KASUBAG_KREDIT_PUSAT_1',
+  'KASUBAG_KREDIT_PUSAT_2',
+  'KASUBAG_KREDIT_CABANG',
+  'KEPALA_KAS',
+  'KABAG_OPERASIONAL',
+  'KABAG_MARKETING',
+  'KABAG_MARKETING_PUSAT_1',
+  'KABAG_MARKETING_PUSAT_2',
+  'PIMPINAN_CABANG',
+  'DIREKTUR',
+  'DIREKSI',
+  'SPI',
 ];
 
-const TELLER_ROLES = [
-  'TELLER', 'KEPALA_KAS', 'KASUBAG_OPERASIONAL', 'KASUBAG_PUSAT', 'KASUBAG_CABANG',
-  'KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKSI', 'DIREKTUR', 'SUPERADMIN', 'SPI',
-];
-
-// Pengelompokan menu utama berdasarkan Jabatan
 const MODULES: ModuleDef[] = [
-  { key: 'marketing_mo', label: 'Marketing (MO / AO / FO)', icon: Briefcase, pathPrefix: '/marketing' },
+  { key: 'manajemen', label: 'Pimpinan & Manajemen', icon: Building2, pathPrefix: '/performa' },
+  { key: 'marketing_mo', label: 'Marketing (MO / FO)', icon: Briefcase, pathPrefix: '/marketing' },
   { key: 'teller', label: 'Teller', icon: Landmark, pathPrefix: '/kpi/teller' },
   { key: 'adm_kredit', label: 'Admin Kredit & Agunan', icon: Shield, pathPrefix: '/' },
   { key: 'remedial', label: 'Remedial & Subrogasi', icon: Scale, pathPrefix: '/subrogasi' },
-  { key: 'manajemen', label: 'Pimpinan & Manajemen', icon: Building2, pathPrefix: '/performa' },
-  { key: 'umum', label: 'Umum / Semua Pegawai', icon: UserCheck, pathPrefix: '/absensi' },
+  { key: 'umum', label: 'Umum / Pegawai', icon: UserCheck, pathPrefix: '/absensi' },
   { key: 'admin', label: 'Administrator', icon: Settings, pathPrefix: '/superadmin' },
 ];
 
 const MENU_CONFIG: MenuItem[] = [
   // =========================================================================
-  // 1. MARKETING (MO / AO / FO)
+  // 1. PIMPINAN & MANAJEMEN
   // =========================================================================
-  { href: '/marketing/dashboard', label: 'Dashboard MO', roles: MARKETING_ROLES, icon: LayoutDashboard, module: 'marketing_mo' },
-  { href: '/marketing/os-harian', label: 'OS Harian & Mingguan MO', roles: MARKETING_ROLES, icon: TrendingUp, module: 'marketing_mo', submenu: 'Kelolaan & Aktivitas' },
-  { href: '/kelolaan', label: 'Kelolaan Kredit, Deposito & Tabungan', roles: MARKETING_ROLES, icon: FolderKanban, module: 'marketing_mo', submenu: 'Kelolaan & Aktivitas' },
-  { href: '/marketing', label: 'Aktivitas Marketing Harian', roles: MARKETING_ROLES, icon: Briefcase, module: 'marketing_mo', submenu: 'Kelolaan & Aktivitas' },
-  { href: '/kpi/mo-realisasi', label: 'MO (Realisasi) - Ranking', roles: ['MARKETING', 'AO', 'MO', 'KEPALA_KAS', 'KASUBAG_KREDIT', 'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG', 'KABAG_MARKETING', 'PIMPINAN_CABANG', 'DIREKSI', 'DIREKTUR', 'SUPERADMIN', 'SPI'], icon: Trophy, module: 'marketing_mo', submenu: 'Kelolaan & Aktivitas' },
-  { href: '/collecting', label: 'Dashboard Collecting', roles: ['TELLER', 'MARKETING', 'AO', 'MO', 'KEPALA_KAS', 'KASUBAG_KREDIT', 'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG', 'KABAG_MARKETING', 'KABAG_MARKETING_PUSAT_1', 'KABAG_MARKETING_PUSAT_2', 'PIMPINAN_CABANG', 'DIREKSI', 'DIREKTUR', 'SUPERADMIN', 'KASUBAG_REMEDIAL', 'SPI'], icon: Wallet, module: 'marketing_mo', submenu: 'Collecting Kredit' },
-  { href: '/collecting/lapangan', label: 'Mode Lapangan (Offline)', roles: ['MARKETING', 'AO', 'MO', 'SUPERADMIN'], icon: Activity, module: 'marketing_mo', submenu: 'Collecting Kredit' },
-  { href: '/collecting/upload', label: 'Upload Nominatif', roles: ['SUPERADMIN', 'KASUBAG_KREDIT', 'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG'], icon: PlusCircle, module: 'marketing_mo', submenu: 'Collecting Kredit' },
+  {
+    href: '/performa/pencapaian',
+    label: 'Dashboard Pencapaian KTD',
+    roles: [...MANAGEMENT_ROLES, 'KASUBAG_PUSAT', 'KASUBAG_CABANG'],
+    icon: TrendingUp,
+    module: 'manajemen',
+    submenu: 'Performa Kantor',
+  },
+  {
+    href: '/performa',
+    label: 'Dashboard Performa',
+    roles: MANAGEMENT_ROLES,
+    icon: BarChart3,
+    module: 'manajemen',
+    submenu: 'Performa Kantor',
+  },
+  {
+    href: '/performa/kolektibilitas',
+    label: 'Laporan Kolektibilitas',
+    roles: [...MANAGEMENT_ROLES, 'KASUBAG_PUSAT', 'KASUBAG_CABANG'],
+    icon: FileText,
+    module: 'manajemen',
+    submenu: 'Performa Kantor',
+  },
+  {
+    href: '/kpi',
+    label: 'Dashboard KPI',
+    roles: [...MANAGEMENT_ROLES, 'KASUBAG_PUSAT', 'KASUBAG_CABANG', 'KASUBAG_OPERASIONAL'],
+    icon: Trophy,
+    module: 'manajemen',
+    submenu: 'Monitoring KPI',
+  },
+  {
+    href: '/absensi/lokasi',
+    label: 'Lokasi & Radius Kantor',
+    roles: ['SUPERADMIN', 'KABAG_OPERASIONAL', 'DIREKTUR', 'DIREKSI'],
+    icon: MapPin,
+    module: 'manajemen',
+    submenu: 'Pengaturan Kantor',
+  },
 
   // =========================================================================
-  // 2. TELLER
+  // 2. MARKETING (MO / FO)
   // =========================================================================
-  { href: '/kpi/teller/dashboard', label: 'Dashboard Teller', roles: TELLER_ROLES, icon: LayoutDashboard, module: 'teller' },
-  { href: '/kpi/teller/transaksi-harian', label: 'Transaksi Harian Teller', roles: TELLER_ROLES, icon: FileText, module: 'teller', submenu: 'Operasional Teller' },
-  { href: '/kpi/upload-pembayaran', label: 'Upload Pembayaran Collecting', roles: ['SUPERADMIN', 'TELLER'], icon: FileSpreadsheet, module: 'teller', submenu: 'Operasional Teller' },
-  { href: '/kpi/teller/kesalahan', label: 'Daftar Kesalahan Teller', roles: TELLER_ROLES, icon: ShieldCheck, module: 'teller', submenu: 'Operasional Teller' },
-  { href: '/kpi/performa-karyawan', label: 'Performa Karyawan', roles: ['TELLER', 'MARKETING', 'AO', 'MO', 'ADM_KREDIT', 'CS', 'KEPALA_KAS', 'KASUBAG_OPERASIONAL', 'KASUBAG_PUSAT', 'KASUBAG_CABANG', 'KASUBAG_KREDIT', 'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG', 'KABAG_OPERASIONAL', 'KABAG_MARKETING', 'KABAG_MARKETING_PUSAT_1', 'KABAG_MARKETING_PUSAT_2', 'PIMPINAN_CABANG', 'DIREKSI', 'DIREKTUR', 'SUPERADMIN', 'SPI'], icon: Users, module: 'teller', submenu: 'Operasional Teller' },
+  {
+    href: '/marketing/dashboard',
+    label: 'Dashboard MO',
+    roles: MARKETING_ROLES,
+    icon: LayoutDashboard,
+    module: 'marketing_mo',
+  },
+  {
+    href: '/marketing/os-harian',
+    label: 'OS Harian & Mingguan MO',
+    roles: MARKETING_ROLES,
+    icon: TrendingUp,
+    module: 'marketing_mo',
+    submenu: 'Kelolaan & Aktivitas',
+  },
+  {
+    href: '/kelolaan',
+    label: 'Kelolaan Kredit, Deposito & Tabungan',
+    roles: MARKETING_ROLES,
+    icon: FolderKanban,
+    module: 'marketing_mo',
+    submenu: 'Kelolaan & Aktivitas',
+  },
+  {
+    href: '/marketing',
+    label: 'Aktivitas Marketing Harian',
+    roles: MARKETING_ROLES,
+    icon: Briefcase,
+    module: 'marketing_mo',
+    submenu: 'Kelolaan & Aktivitas',
+  },
+  {
+    href: '/kpi/mo-realisasi',
+    label: 'MO (Realisasi) - Ranking',
+    roles: MARKETING_ROLES,
+    icon: Trophy,
+    module: 'marketing_mo',
+    submenu: 'Kelolaan & Aktivitas',
+  },
+  {
+    href: '/collecting',
+    label: 'Dashboard Collecting',
+    roles: MARKETING_ROLES,
+    icon: Wallet,
+    module: 'marketing_mo',
+    submenu: 'Collecting Kredit',
+  },
+  {
+    href: '/collecting/lapangan',
+    label: 'Mode Lapangan (Offline)',
+    roles: ['MARKETING', 'AO', 'MO', 'FO', 'SUPERADMIN'],
+    icon: Activity,
+    module: 'marketing_mo',
+    submenu: 'Collecting Kredit',
+  },
+  {
+    href: '/collecting/upload',
+    label: 'Upload Nominatif',
+    roles: [
+      'SUPERADMIN',
+      'KASUBAG_KREDIT',
+      'KASUBAG_KREDIT_PUSAT_1',
+      'KASUBAG_KREDIT_PUSAT_2',
+      'KASUBAG_KREDIT_CABANG',
+    ],
+    icon: PlusCircle,
+    module: 'marketing_mo',
+    submenu: 'Collecting Kredit',
+  },
 
   // =========================================================================
-  // 3. ADMIN KREDIT & AGUNAN
+  // 3. TELLER
   // =========================================================================
-  { href: '/', label: 'Dashboard Agunan', roles: AGUNAN_ROLES, icon: LayoutDashboard, module: 'adm_kredit' },
-  { href: '/nasabah', label: 'Data Nasabah', roles: ['ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG', 'KEPALA_KAS', 'KASUBAG_PUSAT', 'KASUBAG_CABANG'], icon: Users, module: 'adm_kredit', submenu: 'Data & Administrasi' },
-  { href: '/agunan', label: 'Data Agunan', roles: ['ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG', 'KEPALA_KAS', 'KASUBAG_PUSAT', 'KASUBAG_CABANG'], icon: Archive, module: 'adm_kredit', submenu: 'Data & Administrasi' },
-  { href: '/create', label: 'Tambah Agunan', roles: ['ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG', 'KEPALA_KAS'], icon: PlusCircle, module: 'adm_kredit', submenu: 'Data & Administrasi' },
-  { href: '/pengambilan', label: 'Pengambilan Agunan', roles: ['ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG', 'KEPALA_KAS'], icon: PackageOpen, module: 'adm_kredit', submenu: 'Data & Administrasi' },
-  { href: '/berita-acara', label: 'Penyerahan Agunan', roles: ['ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG', 'KEPALA_KAS', 'KASUBAG_PUSAT', 'KASUBAG_CABANG'], icon: FileSignature, module: 'adm_kredit', submenu: 'Berita Acara & Approval' },
-  { href: '/berita-acara-lintas-kantor', label: 'BA Lintas Kantor', roles: ['ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG', 'KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI'], icon: FileSignature, module: 'adm_kredit', submenu: 'Berita Acara & Approval' },
-  { href: '/approval', label: 'Approval Agunan', roles: ['KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI', 'ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG'], icon: CheckCircle2, module: 'adm_kredit', submenu: 'Berita Acara & Approval' },
-  { href: '/stock-opname', label: 'Stock Opname', roles: ['KASUBAG_PUSAT', 'KASUBAG_CABANG', 'KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI', 'SPI'], icon: ClipboardCheck, module: 'adm_kredit', submenu: 'Kontrol & Audit Agunan' },
-  { href: '/reports', label: 'Laporan Agunan', roles: ['KASUBAG_PUSAT', 'KASUBAG_CABANG', 'KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI', 'SPI'], icon: FileText, module: 'adm_kredit', submenu: 'Kontrol & Audit Agunan' },
-  { href: '/audit', label: 'Audit Agunan', roles: ['KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI', 'SPI'], icon: ShieldCheck, module: 'adm_kredit', submenu: 'Kontrol & Audit Agunan' },
+  {
+    href: '/kpi/teller/dashboard',
+    label: 'Dashboard Teller',
+    roles: TELLER_ROLES,
+    icon: LayoutDashboard,
+    module: 'teller',
+  },
+  {
+    href: '/kpi/teller/transaksi-harian',
+    label: 'Transaksi Harian Teller',
+    roles: TELLER_ROLES,
+    icon: FileText,
+    module: 'teller',
+    submenu: 'Operasional Teller',
+  },
+  {
+    href: '/kpi/upload-pembayaran',
+    label: 'Upload Pembayaran Collecting',
+    roles: ['SUPERADMIN', 'TELLER'],
+    icon: FileSpreadsheet,
+    module: 'teller',
+    submenu: 'Operasional Teller',
+  },
+  {
+    href: '/kpi/teller/kesalahan',
+    label: 'Daftar Kesalahan Teller',
+    roles: TELLER_ROLES,
+    icon: ShieldCheck,
+    module: 'teller',
+    submenu: 'Operasional Teller',
+  },
+  {
+    href: '/kpi/performa-karyawan',
+    label: 'Performa Karyawan',
+    roles: TELLER_ROLES,
+    icon: Users,
+    module: 'teller',
+    submenu: 'Operasional Teller',
+  },
 
   // =========================================================================
-  // 4. REMEDIAL & SUBROGASI
+  // 4. ADMIN KREDIT & AGUNAN
   // =========================================================================
-  { href: '/subrogasi', label: 'Daftar Nasabah Subrogasi', roles: SUBROGASI_ROLES, icon: Users, module: 'remedial', submenu: 'Subrogasi' },
-  { href: '/subrogasi/input-angsuran', label: 'Input Angsuran', roles: SUBROGASI_ROLES.filter((r) => r !== 'SPI'), icon: PlusCircle, module: 'remedial', submenu: 'Subrogasi' },
-  { href: '/subrogasi/angsuran-asli', label: 'Angsuran Asli', roles: SUBROGASI_ROLES, icon: Wallet, module: 'remedial', submenu: 'Subrogasi' },
-  { href: '/subrogasi/angsuran-subro', label: 'Angsuran Subro', roles: SUBROGASI_ROLES, icon: FileCheck2, module: 'remedial', submenu: 'Subrogasi' },
-  { href: '/admin/settings', label: 'Pengaturan Bucket', roles: ['SUPERADMIN', 'KASUBAG_REMEDIAL'], icon: Settings, module: 'remedial', submenu: 'Pengaturan Remedial' },
-  { href: '/admin/ao', label: 'Mapping AO', roles: ['SUPERADMIN', 'KASUBAG_REMEDIAL'], icon: UserCog, module: 'remedial', submenu: 'Pengaturan Remedial' },
+  {
+    href: '/?view=agunan',
+    label: 'Dashboard Agunan',
+    roles: AGUNAN_ROLES,
+    icon: LayoutDashboard,
+    module: 'adm_kredit',
+  },
+  {
+    href: '/nasabah',
+    label: 'Data Nasabah',
+    roles: ['ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG', 'KEPALA_KAS', 'KASUBAG_PUSAT', 'KASUBAG_CABANG'],
+    icon: Users,
+    module: 'adm_kredit',
+    submenu: 'Data & Administrasi',
+  },
+  {
+    href: '/agunan',
+    label: 'Data Agunan',
+    roles: ['ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG', 'KEPALA_KAS', 'KASUBAG_PUSAT', 'KASUBAG_CABANG'],
+    icon: Archive,
+    module: 'adm_kredit',
+    submenu: 'Data & Administrasi',
+  },
+  {
+    href: '/create',
+    label: 'Tambah Agunan',
+    roles: ['ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG', 'KEPALA_KAS'],
+    icon: PlusCircle,
+    module: 'adm_kredit',
+    submenu: 'Data & Administrasi',
+  },
+  {
+    href: '/pengambilan',
+    label: 'Pengambilan Agunan',
+    roles: ['ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG', 'KEPALA_KAS'],
+    icon: PackageOpen,
+    module: 'adm_kredit',
+    submenu: 'Data & Administrasi',
+  },
+  {
+    href: '/berita-acara',
+    label: 'Penyerahan Agunan',
+    roles: ['ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG', 'KEPALA_KAS', 'KASUBAG_PUSAT', 'KASUBAG_CABANG'],
+    icon: FileSignature,
+    module: 'adm_kredit',
+    submenu: 'Berita Acara & Approval',
+  },
+  {
+    href: '/berita-acara-lintas-kantor',
+    label: 'BA Lintas Kantor',
+    roles: ['ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG', 'KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI'],
+    icon: FileSignature,
+    module: 'adm_kredit',
+    submenu: 'Berita Acara & Approval',
+  },
+  {
+    href: '/approval',
+    label: 'Approval Agunan',
+    roles: ['KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI', 'ADM_KREDIT_PUSAT', 'ADM_KREDIT_CABANG'],
+    icon: CheckCircle2,
+    module: 'adm_kredit',
+    submenu: 'Berita Acara & Approval',
+  },
+  {
+    href: '/stock-opname',
+    label: 'Stock Opname',
+    roles: ['KASUBAG_PUSAT', 'KASUBAG_CABANG', 'KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI', 'SPI'],
+    icon: ClipboardCheck,
+    module: 'adm_kredit',
+    submenu: 'Kontrol & Audit Agunan',
+  },
+  {
+    href: '/reports',
+    label: 'Laporan Agunan',
+    roles: ['KASUBAG_PUSAT', 'KASUBAG_CABANG', 'KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI', 'SPI'],
+    icon: FileText,
+    module: 'adm_kredit',
+    submenu: 'Kontrol & Audit Agunan',
+  },
+  {
+    href: '/audit',
+    label: 'Audit Agunan',
+    roles: ['KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI', 'SPI'],
+    icon: ShieldCheck,
+    module: 'adm_kredit',
+    submenu: 'Kontrol & Audit Agunan',
+  },
 
   // =========================================================================
-  // 5. PIMPINAN & MANAJEMEN (Kepala Kas, Kasubag, Kabag, Pinca, Direksi, SPI)
+  // 5. REMEDIAL & SUBROGASI
   // =========================================================================
-  { href: '/performa/pencapaian', label: 'Dashboard Pencapaian KTD', roles: ['KEPALA_KAS', 'KASUBAG_PUSAT', 'KASUBAG_CABANG', 'KASUBAG_KREDIT', 'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG', 'KABAG_MARKETING', 'KABAG_MARKETING_PUSAT_1', 'KABAG_MARKETING_PUSAT_2', 'KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKSI', 'DIREKTUR', 'SUPERADMIN', 'KASUBAG_REMEDIAL', 'SPI'], icon: TrendingUp, module: 'manajemen', submenu: 'Performa Kantor' },
-  { href: '/performa', label: 'Dashboard Performa', roles: ['KEPALA_KAS', 'KASUBAG_KREDIT', 'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG', 'KABAG_MARKETING', 'KABAG_MARKETING_PUSAT_1', 'KABAG_MARKETING_PUSAT_2', 'KABAG_OPERASIONAL', 'PIMPINAN_CABANG', 'DIREKSI', 'DIREKTUR', 'SUPERADMIN', 'KASUBAG_REMEDIAL', 'SPI'], icon: BarChart3, module: 'manajemen', submenu: 'Performa Kantor' },
-  { href: '/performa/kolektibilitas', label: 'Laporan Kolektibilitas', roles: ['SUPERADMIN', 'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG', 'KABAG_MARKETING_PUSAT_1', 'KABAG_MARKETING_PUSAT_2', 'PIMPINAN_CABANG', 'DIREKTUR', 'DIREKSI', 'KABAG_OPERASIONAL', 'KEPALA_KAS', 'KASUBAG_PUSAT', 'KASUBAG_CABANG', 'KASUBAG_REMEDIAL', 'SPI'], icon: FileText, module: 'manajemen', submenu: 'Performa Kantor' },
-  { href: '/kpi', label: 'Dashboard KPI', roles: ['TELLER', 'MARKETING', 'AO', 'MO', 'ADM_KREDIT', 'CS', 'KEPALA_KAS', 'KASUBAG_OPERASIONAL', 'KASUBAG_PUSAT', 'KASUBAG_CABANG', 'KASUBAG_KREDIT', 'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG', 'KABAG_OPERASIONAL', 'KABAG_MARKETING', 'KABAG_MARKETING_PUSAT_1', 'KABAG_MARKETING_PUSAT_2', 'PIMPINAN_CABANG', 'DIREKSI', 'DIREKTUR', 'SUPERADMIN', 'SPI'], icon: TrendingUp, module: 'manajemen', submenu: 'Monitoring KPI' },
-  { href: '/absensi/lokasi', label: 'Lokasi & Radius Kantor', roles: ['SUPERADMIN', 'KABAG_OPERASIONAL', 'DIREKTUR', 'DIREKSI'], icon: MapPin, module: 'manajemen', submenu: 'Pengaturan Kantor' },
+  {
+    href: '/subrogasi',
+    label: 'Daftar Nasabah Subrogasi',
+    roles: SUBROGASI_ROLES,
+    icon: Users,
+    module: 'remedial',
+    submenu: 'Subrogasi',
+  },
+  {
+    href: '/subrogasi/input-angsuran',
+    label: 'Input Angsuran',
+    roles: SUBROGASI_ROLES.filter((r) => r !== 'SPI'),
+    icon: PlusCircle,
+    module: 'remedial',
+    submenu: 'Subrogasi',
+  },
+  {
+    href: '/subrogasi/angsuran-asli',
+    label: 'Angsuran Asli',
+    roles: SUBROGASI_ROLES,
+    icon: Wallet,
+    module: 'remedial',
+    submenu: 'Subrogasi',
+  },
+  {
+    href: '/subrogasi/angsuran-subro',
+    label: 'Angsuran Subro',
+    roles: SUBROGASI_ROLES,
+    icon: FileCheck2,
+    module: 'remedial',
+    submenu: 'Subrogasi',
+  },
+  {
+    href: '/admin/settings',
+    label: 'Pengaturan Bucket',
+    roles: ['SUPERADMIN', 'KASUBAG_REMEDIAL'],
+    icon: Settings,
+    module: 'remedial',
+    submenu: 'Pengaturan Remedial',
+  },
+  {
+    href: '/admin/ao',
+    label: 'Mapping AO',
+    roles: ['SUPERADMIN', 'KASUBAG_REMEDIAL'],
+    icon: UserCog,
+    module: 'remedial',
+    submenu: 'Pengaturan Remedial',
+  },
 
   // =========================================================================
-  // 6. UMUM / SEMUA PEGAWAI
+  // 6. UMUM / PEGAWAI (Semua Jabatan)
   // =========================================================================
-  { href: '/absensi', label: 'Absensi Harian (GPS)', roles: 'all', icon: MapPin, module: 'umum', submenu: 'Absensi & Cuti' },
-  { href: '/absensi/cuti', label: 'Pengajuan & Saldo Cuti', roles: 'all', icon: CalendarDays, module: 'umum', submenu: 'Absensi & Cuti' },
-  { href: '/absensi/rekap', label: 'Rekap & Audit Absensi', roles: 'all', icon: ClipboardCheck, module: 'umum', submenu: 'Absensi & Cuti' },
-  { href: '/kpi/checklist', label: 'Cek List Aktivitas (KPI)', roles: 'all', icon: ClipboardCheck, module: 'umum', submenu: 'Aktivitas & RAB' },
-  { href: '/rab', label: 'Alur Pengajuan RAB', roles: 'all', icon: FileCheck2, module: 'umum', submenu: 'Aktivitas & RAB' },
-  { href: '/auth/change-password', label: 'Ganti Password', roles: 'all', icon: Shield, module: 'umum', submenu: 'Akun' },
+  {
+    href: '/absensi',
+    label: 'Absensi Harian (GPS)',
+    roles: 'all',
+    icon: MapPin,
+    module: 'umum',
+    submenu: 'Absensi & Cuti',
+  },
+  {
+    href: '/absensi/cuti',
+    label: 'Pengajuan & Saldo Cuti',
+    roles: 'all',
+    icon: CalendarDays,
+    module: 'umum',
+    submenu: 'Absensi & Cuti',
+  },
+  {
+    href: '/absensi/rekap',
+    label: 'Rekap & Audit Absensi',
+    roles: 'all',
+    icon: ClipboardCheck,
+    module: 'umum',
+    submenu: 'Absensi & Cuti',
+  },
+  {
+    href: '/kpi/checklist',
+    label: 'Cek List Aktivitas (KPI)',
+    roles: 'all',
+    icon: ClipboardCheck,
+    module: 'umum',
+    submenu: 'Aktivitas & RAB',
+  },
+  {
+    href: '/rab',
+    label: 'Alur Pengajuan RAB',
+    roles: 'all',
+    icon: FileCheck2,
+    module: 'umum',
+    submenu: 'Aktivitas & RAB',
+  },
+  {
+    href: '/auth/change-password',
+    label: 'Ganti Password',
+    roles: 'all',
+    icon: Shield,
+    module: 'umum',
+    submenu: 'Akun',
+  },
 
   // =========================================================================
   // 7. ADMINISTRATOR
   // =========================================================================
-  { href: '/superadmin/users', label: 'Approval & Manajemen User', roles: ['SUPERADMIN'], icon: UserCog, module: 'admin' },
-  { href: '/superadmin/audit-log', label: 'Log Aktivitas Sistem', roles: ['SUPERADMIN', 'DIREKTUR', 'DIREKSI'], icon: Activity, module: 'admin' },
+  {
+    href: '/superadmin/users',
+    label: 'Approval & Manajemen User',
+    roles: ['SUPERADMIN'],
+    icon: UserCog,
+    module: 'admin',
+  },
+  {
+    href: '/superadmin/audit-log',
+    label: 'Log Aktivitas Sistem',
+    roles: ['SUPERADMIN', 'DIREKTUR', 'DIREKSI'],
+    icon: Activity,
+    module: 'admin',
+  },
 ];
 
 export default function ModuleSidebar({
@@ -142,6 +518,8 @@ export default function ModuleSidebar({
   const toggleSubmenu = (name: string) =>
     setOpenSubmenus((prev) => ({ ...prev, [name]: !(prev[name] ?? true) }));
 
+  const roleMeta = getRoleWorkspaceMeta(userRole);
+
   const visibleMenuAll = MENU_CONFIG.filter(
     (item) => item.roles === 'all' || item.roles.includes(userRole) || userRole === 'SUPERADMIN'
   );
@@ -150,14 +528,13 @@ export default function ModuleSidebar({
     visibleMenuAll.some((item) => item.module === m.key)
   );
 
-  // Gunakan pencocokan prefix terpanjang agar route seperti /kpi/teller/dashboard tidak tertukar dengan /kpi
+  // Pencocokan prefix terpanjang agar route aktif selalu masuk ke kelompok jabatan yang tepat
   const bestMatch = [...visibleMenuAll]
-    .filter(
-      (item) =>
-        item.href !== '/' &&
-        (pathname === item.href || pathname.startsWith(item.href + '/'))
-    )
-    .sort((a, b) => b.href.length - a.href.length)[0];
+    .filter((item) => {
+      const cleanHref = item.href.split('?')[0];
+      return cleanHref !== '/' && (pathname === cleanHref || pathname.startsWith(cleanHref + '/'));
+    })
+    .sort((a, b) => b.href.split('?')[0].length - a.href.split('?')[0].length)[0];
 
   let activeModuleKey = bestMatch?.module;
   if (!activeModuleKey && pathname === '/') {
@@ -174,56 +551,108 @@ export default function ModuleSidebar({
 
   return (
     <aside className="app-sidebar">
+      {/* Header Logo + Jabatan Badge */}
       <div className="app-sidebar-header">
         <div className="app-logo">
-          <div className="app-logo-icon" style={{ background: 'transparent', color: 'inherit' }}>
-            <img src="/logo-bpr-resmi.png" alt="Logo BPR" style={{ width: '50px', height: 'auto', objectFit: 'contain' }} />
+          <div className="app-logo-icon" style={{ background: 'transparent', color: 'inherit', boxShadow: 'none' }}>
+            <img src="/logo-bpr-resmi.png" alt="Logo BPR" style={{ width: '44px', height: 'auto', objectFit: 'contain' }} />
           </div>
-          Smart Monitoring
+          <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
+            <span style={{ fontSize: '1.12rem', fontWeight: 800, color: '#0f172a' }}>Smart Monitoring</span>
+            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.03em' }}>
+              PT BPR BANK TULUNGAGUNG
+            </span>
+          </div>
         </div>
-      </div>
 
-      <div className="module-switcher">
+        {/* Badge Jabatan Aktif */}
         <div
           style={{
-            fontSize: '0.68rem',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            color: '#94a3b8',
-            padding: '2px 6px 4px',
+            marginTop: 12,
+            padding: '8px 10px',
+            borderRadius: 11,
+            background: roleMeta.softBg,
+            border: `1px solid ${roleMeta.accent}28`,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
           }}
         >
-          Kelompok Jabatan
-        </div>
-        {visibleModules.map((m) => {
-          const ModIcon = m.icon;
-          const isActive = m.key === activeModuleKey;
-          const firstItem = visibleMenuAll.find((item) => item.module === m.key);
-          return (
-            <Link
-              key={m.key}
-              href={firstItem?.href || '/'}
-              className={`module-switcher-item ${isActive ? 'active' : ''}`}
-              title={m.label}
+          <span
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              background: roleMeta.accent,
+              flexShrink: 0,
+            }}
+          />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Workspace Jabatan
+            </div>
+            <div
+              style={{
+                fontSize: '0.79rem',
+                fontWeight: 800,
+                color: roleMeta.accent,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
             >
-              <ModIcon size={16} />
-              <span>{m.label}</span>
-            </Link>
-          );
-        })}
+              {roleMeta.label}
+            </div>
+          </div>
+        </div>
       </div>
 
-      <nav className="app-sidebar-nav">
-        {activeModuleDef && (
+      {/* Switcher Kelompok Jabatan (hanya tampil bila user punya > 1 kelompok) */}
+      {visibleModules.length > 1 && (
+        <div className="module-switcher">
           <div
             style={{
-              fontSize: '0.68rem',
+              fontSize: '0.65rem',
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.08em',
               color: '#94a3b8',
-              padding: '0 12px 6px',
+              padding: '0 4px 4px',
+            }}
+          >
+            Kelompok Jabatan
+          </div>
+          {visibleModules.map((m) => {
+            const ModIcon = m.icon;
+            const isActive = m.key === activeModuleKey;
+            const firstItem = visibleMenuAll.find((item) => item.module === m.key);
+            return (
+              <Link
+                key={m.key}
+                href={firstItem?.href || '/'}
+                className={`module-switcher-item ${isActive ? 'active' : ''}`}
+                style={isActive ? { background: roleMeta.accent, color: 'white' } : undefined}
+                title={m.label}
+              >
+                <ModIcon size={15} />
+                <span>{m.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Menu & Submenu Aktif */}
+      <nav className="app-sidebar-nav">
+        {activeModuleDef && (
+          <div
+            style={{
+              fontSize: '0.65rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.08em',
+              color: '#94a3b8',
+              padding: '2px 10px 4px',
             }}
           >
             Menu {activeModuleDef.label}
@@ -247,18 +676,19 @@ export default function ModuleSidebar({
             <>
               {standalone.map((item) => {
                 const Icon = item.icon;
-                const isActive = pathname === item.href;
+                const cleanHref = item.href.split('?')[0];
+                const isActive = pathname === cleanHref;
                 return (
                   <Link key={item.href} href={item.href} className={`sidebar-link ${isActive ? 'active' : ''}`}>
-                    <Icon />
-                    {item.label}
+                    <Icon size={18} />
+                    <span>{item.label}</span>
                   </Link>
                 );
               })}
               {Object.keys(grouped).map((groupName) => {
                 const isOpen = openSubmenus[groupName] ?? true;
                 return (
-                  <div key={groupName} style={{ marginTop: 10 }}>
+                  <div key={groupName} style={{ marginTop: 8 }}>
                     <button
                       onClick={() => toggleSubmenu(groupName)}
                       style={{
@@ -266,44 +696,45 @@ export default function ModuleSidebar({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        padding: '7px 12px',
+                        padding: '6px 10px',
                         background: 'transparent',
                         border: 'none',
                         cursor: 'pointer',
                         color: '#64748b',
                         fontWeight: 700,
-                        fontSize: '0.75rem',
+                        fontSize: '0.72rem',
                         textTransform: 'uppercase',
                         letterSpacing: '0.05em',
                       }}
                     >
                       <span>{groupName}</span>
-                      {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                     </button>
                     {isOpen && (
                       <div
                         style={{
                           display: 'flex',
                           flexDirection: 'column',
-                          gap: 3,
-                          marginTop: 4,
-                          paddingLeft: 12,
+                          gap: 2,
+                          marginTop: 2,
+                          paddingLeft: 10,
                           borderLeft: '2px solid #e2e8f0',
-                          marginLeft: 14,
+                          marginLeft: 12,
                         }}
                       >
                         {grouped[groupName].map((item) => {
                           const Icon = item.icon;
-                          const isActive = pathname === item.href;
+                          const cleanHref = item.href.split('?')[0];
+                          const isActive = pathname === cleanHref;
                           return (
                             <Link
                               key={item.href}
                               href={item.href}
                               className={`sidebar-link ${isActive ? 'active' : ''}`}
-                              style={{ padding: '8px 12px', fontSize: '0.88rem' }}
+                              style={{ padding: '7px 10px', fontSize: '0.84rem' }}
                             >
-                              <Icon size={16} />
-                              {item.label}
+                              <Icon size={15} />
+                              <span>{item.label}</span>
                             </Link>
                           );
                         })}
@@ -317,18 +748,37 @@ export default function ModuleSidebar({
         })()}
       </nav>
 
-
+      {/* Footer Profil & Logout */}
       <div className="app-sidebar-footer">
         <div className="user-profile-widget">
-          <div className="user-avatar">{userNama.charAt(0).toUpperCase()}</div>
-          <div className="user-info">
-            <span className="user-name">{userNama}</span>
-            <span className="user-role">{userRole}</span>
+          <div
+            className="user-avatar"
+            style={{ background: roleMeta.softBg, color: roleMeta.accent }}
+          >
+            {userNama.charAt(0).toUpperCase()}
+          </div>
+          <div className="user-info" style={{ minWidth: 0 }}>
+            <span className="user-name" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {userNama}
+            </span>
+            <span className="user-role">{roleMeta.label}</span>
           </div>
         </div>
-        <form method="post" action="/auth/logout/api" style={{ marginTop: '16px' }}>
-          <button type="submit" className="button secondary" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-            <LogOut size={18} />
+        <form method="post" action="/auth/logout/api" style={{ marginTop: '12px' }}>
+          <button
+            type="submit"
+            className="button secondary"
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              padding: '9px 14px',
+              fontSize: '0.85rem',
+            }}
+          >
+            <LogOut size={16} />
             Logout
           </button>
         </form>

@@ -7,6 +7,8 @@ import { Toaster } from 'react-hot-toast';
 import NotificationBell from '@/components/NotificationBell';
 import ModuleSidebar from '@/components/ModuleSidebar';
 import { prisma } from '@/lib/prisma';
+import { getRoleWorkspaceMeta } from '@/lib/roleWorkspace';
+import { getSubKantorName } from '@/lib/kantor';
 
 export const metadata: Metadata = {
   title: 'Smart Monitoring',
@@ -41,6 +43,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     );
   }
 
+  const roleMeta = getRoleWorkspaceMeta(user.role);
+  const subKantorLabel = user.subKantor ? getSubKantorName(user.subKantor) : null;
+
   return (
     <html lang="id" suppressHydrationWarning>
       <body suppressHydrationWarning>
@@ -51,8 +56,43 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
           <main className="app-main">
             <header className="app-topbar">
-              <div style={{ flex: 1 }} />
-              <div className="topbar-actions" style={{ display: 'flex', alignItems: 'center', paddingRight: '20px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '5px 12px',
+                    borderRadius: 999,
+                    background: roleMeta.softBg,
+                    color: roleMeta.accent,
+                    border: `1px solid ${roleMeta.accent}33`,
+                    fontSize: '0.78rem',
+                    fontWeight: 800,
+                  }}
+                >
+                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: roleMeta.accent }} />
+                  {roleMeta.label}
+                </span>
+                {subKantorLabel && subKantorLabel !== '-' && (
+                  <span
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 999,
+                      background: '#f1f5f9',
+                      color: '#475569',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {subKantorLabel}
+                  </span>
+                )}
+              </div>
+              <div className="topbar-actions" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#475569' }}>
+                  {user.nama}
+                </span>
                 <NotificationBell />
               </div>
             </header>
