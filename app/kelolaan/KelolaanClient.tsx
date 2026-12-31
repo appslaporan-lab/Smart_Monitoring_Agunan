@@ -17,11 +17,13 @@ import {
 type Props = {
   currentUser: { id: number; nama: string; role: string; subKantor?: string | null };
   isSupervisor: boolean;
+  canEditTarget: boolean;
   usersList: { id: number; nama: string; role: string; subKantor: string | null }[];
 };
 
-export default function KelolaanClient({ currentUser, isSupervisor, usersList }: Props) {
+export default function KelolaanClient({ currentUser, isSupervisor, canEditTarget, usersList }: Props) {
   const isReadOnly = currentUser.role.toUpperCase() === 'SPI';
+  const targetLocked = isReadOnly || !canEditTarget;
   const [tahun, setTahun] = useState(new Date().getFullYear());
   const [selectedUserId, setSelectedUserId] = useState<number>(
     isSupervisor ? usersList[0]?.id || currentUser.id : currentUser.id
@@ -138,6 +140,13 @@ export default function KelolaanClient({ currentUser, isSupervisor, usersList }:
     background: isReadOnly ? '#f8fafc' : 'white',
   };
 
+  const targetInputStyle: React.CSSProperties = {
+    ...numInputStyle,
+    background: targetLocked ? '#f1f5f9' : 'white',
+    color: targetLocked ? '#64748b' : '#0f172a',
+    cursor: targetLocked ? 'not-allowed' : 'text',
+  };
+
   return (
     <div className="container" style={{ maxWidth: '1440px', paddingBottom: '60px' }}>
       {/* Top Toolbar */}
@@ -224,6 +233,26 @@ export default function KelolaanClient({ currentUser, isSupervisor, usersList }:
       </div>
 
       {/* Main Sheet Card (Identical to Reference Screenshot) */}
+      {!isReadOnly && !canEditTarget && (
+        <div
+          style={{
+            marginBottom: 14,
+            padding: '10px 14px',
+            borderRadius: 12,
+            background: '#eff6ff',
+            border: '1px solid #bfdbfe',
+            color: '#1e40af',
+            fontSize: '0.82rem',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <Lock size={15} />
+          Kolom Target MO dikunci — pengisian/perubahan Target MO hanya dilakukan oleh Atasan Langsung (Kepala Kas / Kasubag Kredit / Kabag / Pimpinan Cabang). Anda tetap dapat mengisi posisi OS & OS NPL.
+        </div>
+      )}
       <div className="card" style={{ padding: 20 }}>
         {/* Identity & BPR Logo Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginBottom: 18, paddingBottom: 14, borderBottom: '2px solid #e2e8f0' }}>
@@ -281,8 +310,9 @@ export default function KelolaanClient({ currentUser, isSupervisor, usersList }:
                             {isBase ? null : (
                               <input
                                 type="number"
-                                disabled={isReadOnly}
-                                style={numInputStyle}
+                                disabled={targetLocked}
+                                title={targetLocked ? 'Target MO hanya dapat diisi oleh Atasan Langsung' : undefined}
+                                style={targetInputStyle}
                                 value={r.kreditTarget || ''}
                                 placeholder="0"
                                 onChange={(e) => updateCell(r.bulanIndex, 'kreditTarget', Number(e.target.value) || 0)}
@@ -356,8 +386,9 @@ export default function KelolaanClient({ currentUser, isSupervisor, usersList }:
                             {isBase ? null : (
                               <input
                                 type="number"
-                                disabled={isReadOnly}
-                                style={numInputStyle}
+                                disabled={targetLocked}
+                                title={targetLocked ? 'Target MO hanya dapat diisi oleh Atasan Langsung' : undefined}
+                                style={targetInputStyle}
                                 value={r.depositoTarget || ''}
                                 placeholder="0"
                                 onChange={(e) => updateCell(r.bulanIndex, 'depositoTarget', Number(e.target.value) || 0)}
@@ -419,8 +450,9 @@ export default function KelolaanClient({ currentUser, isSupervisor, usersList }:
                             {isBase ? null : (
                               <input
                                 type="number"
-                                disabled={isReadOnly}
-                                style={numInputStyle}
+                                disabled={targetLocked}
+                                title={targetLocked ? 'Target MO hanya dapat diisi oleh Atasan Langsung' : undefined}
+                                style={targetInputStyle}
                                 value={r.tabunganTarget || ''}
                                 placeholder="0"
                                 onChange={(e) => updateCell(r.bulanIndex, 'tabunganTarget', Number(e.target.value) || 0)}

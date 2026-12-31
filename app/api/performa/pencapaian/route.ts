@@ -5,6 +5,8 @@ import {
   KANTOR_KAS_LIST,
   PENCAPAIAN_ALLOWED_ROLES,
   PENCAPAIAN_EDIT_ROLES,
+  TARGET_KANTOR_KAS_EDIT_ROLES,
+  canEditTargetForWilayah,
 } from '@/lib/pencapaianKantorConfig';
 import {
   computePencapaianData,
@@ -35,6 +37,7 @@ export async function GET(request: Request) {
 
     const isReadOnly = role === 'SPI';
     const canEdit = PENCAPAIAN_EDIT_ROLES.includes(role);
+    const canEditTargetKantorKas = TARGET_KANTOR_KAS_EDIT_ROLES.includes(role);
 
     return NextResponse.json({
       tahun,
@@ -42,6 +45,7 @@ export async function GET(request: Request) {
       sumber,
       ...result,
       canEdit,
+      canEditTargetKantorKas,
       isReadOnly,
     });
   } catch (error: any) {
@@ -60,7 +64,7 @@ export async function POST(request: Request) {
   const role = user.role.toUpperCase();
   if (role === 'SPI' || !PENCAPAIAN_EDIT_ROLES.includes(role)) {
     return NextResponse.json(
-      { error: 'Anda tidak memiliki hak akses untuk mengubah target/capaian kantor kas.' },
+      { error: 'Anda tidak memiliki hak akses untuk mengubah data kantor kas.' },
       { status: 403 }
     );
   }
@@ -78,58 +82,72 @@ export async function POST(request: Request) {
       );
     }
 
-    const validCodes = new Set(KANTOR_KAS_LIST.map((k) => k.kode));
+    const kkMap = new Map(KANTOR_KAS_LIST.map((k) => [k.kode, k]));
+
+    // Ambil data existing agar kolom Target Kantor Kas tetap terkunci bagi role yang tidak berwenang
+    const existingRows = await prisma.targetCapaianKantorKas.findMany({
+      where: { tahun, bulan },
+    });
+    const existingMap = new Map(existingRows.map((r) => [r.subKantor, r]));
 
     await prisma.$transaction(
       items
-        .filter((it: any) => validCodes.has(String(it.subKantor)))
-        .map((it: any) =>
-          prisma.targetCapaianKantorKas.upsert({
+        .filter((it: any) => kkMap.has(String(it.subKantor)))
+        .map((it: any) => {
+          const kode = String(it.subKantor);
+          const kkDef = kkMap.get(kode)!;
+          const allowTarget = canEditTargetForWilayah(role, kkDef.wilayah);
+          const prev = existingMap.get(kode);
+
+          const kreditTarget = allowTarget ? Number(it.kreditTarget) || 0 : prev?.kreditTarget || 0;
+          const tabunganTarget = allowTarget ? Number(it.tabunganTarget) || 0 : prev?.tabunganTarget || 0;
+          const depositoTarget = allowTarget ? Number(it.depositoTarget) || 0 : prev?.depositoTarget || 0;
+
+          return prisma.targetCapaianKantorKas.upsert({
             where: {
               subKantor_tahun_bulan: {
-                subKantor: String(it.subKantor),
+                subKantor: kode,
                 tahun,
                 bulan,
               },
             },
             update: {
-              kreditTarget: Number(it.kreditTarget) || 0,
+              kreditTarget,
               kreditCapaian: Number(it.kreditCapaian) || 0,
               kreditNoa: Math.round(Number(it.kreditNoa) || 0),
               kreditNpl: Number(it.kreditNpl) || 0,
               kreditNplNoa: Math.round(Number(it.kreditNplNoa) || 0),
-              tabunganTarget: Number(it.tabunganTarget) || 0,
+              tabunganTarget,
               tabunganCapaian: Number(it.tabunganCapaian) || 0,
               tabunganNoa: Math.round(Number(it.tabunganNoa) || 0),
-              depositoTarget: Number(it.depositoTarget) || 0,
+              depositoTarget,
               depositoCapaian: Number(it.depositoCapaian) || 0,
               depositoNoa: Math.round(Number(it.depositoNoa) || 0),
               updatedById: user.id,
               updatedByNama: user.nama,
             },
             create: {
-              subKantor: String(it.subKantor),
+              subKantor: kode,
               tahun,
               bulan,
-              kreditTarget: Number(it.kreditTarget) || 0,
+              kreditTarget,
               kreditCapaian: Number(it.kreditCapaian) || 0,
               kreditNoa: Math.round(Number(it.kreditNoa) || 0),
               kreditNpl: Number(it.kreditNpl) || 0,
               kreditNplNoa: Math.round(Number(it.kreditNplNoa) || 0),
-              tabunganTarget: Number(it.tabunganTarget) || 0,
+              tabunganTarget,
               tabunganCapaian: Number(it.tabunganCapaian) || 0,
               tabunganNoa: Math.round(Number(it.tabunganNoa) || 0),
-              depositoTarget: Number(it.depositoTarget) || 0,
+              depositoTarget,
               depositoCapaian: Number(it.depositoCapaian) || 0,
               depositoNoa: Math.round(Number(it.depositoNoa) || 0),
               updatedById: user.id,
               updatedByNama: user.nama,
             },
-          })
-        )
+          });
+        })
     );
 
-    // Deteksi ulang & kirim warning otomatis ke atasan bila ada OS turun / NPL naik / MO tidak produktif
     const computed = await computePencapaianData(tahun, bulan, 'gabungan');
     const notifResult = await dispatchWarningsToSupervisors(computed.warnings, tahun, bulan);
 

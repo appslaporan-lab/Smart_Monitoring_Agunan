@@ -106,3 +106,8 @@ export const KELOLAAN_SUPERVISOR_ROLES = [
   'KASUBAG_KREDIT_CABANG',
   'KASUBAG_REMEDIAL',
 ];
+
+// Hanya atasan langsung MO (bukan MO/FO/CS sendiri dan bukan SPI) yang boleh mengisi/mengubah Target MO
+export const KELOLAAN_TARGET_EDIT_ROLES = KELOLAAN_SUPERVISOR_ROLES.filter(
+  (r) => r !== 'SPI'
+);

@@ -259,3 +259,35 @@ export const PENCAPAIAN_ALLOWED_ROLES = [
 ];
 
 export const PENCAPAIAN_EDIT_ROLES = PENCAPAIAN_ALLOWED_ROLES.filter((r) => r !== 'SPI');
+
+// Target Kantor Kas hanya boleh diisi oleh Superadmin, Pimpinan Cabang, atau Kabag/Kasubag Kredit
+export const TARGET_KANTOR_KAS_EDIT_ROLES = [
+  'SUPERADMIN',
+  'PIMPINAN_CABANG',
+  'KABAG_KREDIT',
+  'KABAG_MARKETING',
+  'KABAG_MARKETING_PUSAT_1',
+  'KABAG_MARKETING_PUSAT_2',
+  'KASUBAG_KREDIT',
+  'KASUBAG_KREDIT_PUSAT_1',
+  'KASUBAG_KREDIT_PUSAT_2',
+  'KASUBAG_KREDIT_CABANG',
+];
+
+export function canEditTargetForWilayah(role: string, wilayah: WilayahKey): boolean {
+  const r = role.toUpperCase();
+  if (!TARGET_KANTOR_KAS_EDIT_ROLES.includes(r)) return false;
+  if (r === 'SUPERADMIN' || r === 'KABAG_KREDIT' || r === 'KABAG_MARKETING' || r === 'KASUBAG_KREDIT') {
+    return true;
+  }
+  if (r === 'PIMPINAN_CABANG' || r === 'KASUBAG_KREDIT_CABANG') {
+    return wilayah === 'CABANG';
+  }
+  if (r === 'KABAG_MARKETING_PUSAT_1' || r === 'KASUBAG_KREDIT_PUSAT_1') {
+    return wilayah === 'PUSAT_1';
+  }
+  if (r === 'KABAG_MARKETING_PUSAT_2' || r === 'KASUBAG_KREDIT_PUSAT_2') {
+    return wilayah === 'PUSAT_2';
+  }
+  return false;
+}

@@ -35,6 +35,7 @@ import {
 import {
   BULAN_NAMES,
   WILAYAH_DEFS,
+  canEditTargetForWilayah,
   type PencapaianDashboardData,
   type ProdukMetric,
   type WilayahKey,
@@ -47,6 +48,7 @@ type EditTab = ProdukTab | 'npl';
 type EditRow = {
   subKantor: string;
   nama: string;
+  wilayah: WilayahKey;
   wilayahLabel: string;
   kreditTarget: number;
   kreditCapaian: number;
@@ -167,6 +169,7 @@ export default function DashboardPencapaianClient({
       data.perKantorKas.map((k) => ({
         subKantor: k.kode,
         nama: k.nama,
+        wilayah: k.wilayah,
         wilayahLabel: k.wilayahLabel,
         kreditTarget: k.kredit.target,
         kreditCapaian: k.kredit.capaian,
@@ -190,16 +193,23 @@ export default function DashboardPencapaianClient({
       data.perKantorKas.map((k) => ({
         subKantor: k.kode,
         nama: k.nama,
+        wilayah: k.wilayah,
         wilayahLabel: k.wilayahLabel,
-        kreditTarget: k.kelolaanMo.kreditTarget,
+        kreditTarget: canEditTargetForWilayah(userRole, k.wilayah)
+          ? k.kelolaanMo.kreditTarget
+          : k.kredit.target,
         kreditCapaian: k.kelolaanMo.kreditCapaian,
         kreditNoa: k.kelolaanMo.kreditNoa,
         kreditNpl: k.kelolaanMo.kreditNpl,
         kreditNplNoa: k.kelolaanMo.kreditNplNoa,
-        tabunganTarget: k.kelolaanMo.tabunganTarget,
+        tabunganTarget: canEditTargetForWilayah(userRole, k.wilayah)
+          ? k.kelolaanMo.tabunganTarget
+          : k.tabungan.target,
         tabunganCapaian: k.kelolaanMo.tabunganCapaian,
         tabunganNoa: k.kelolaanMo.tabunganNoa,
-        depositoTarget: k.kelolaanMo.depositoTarget,
+        depositoTarget: canEditTargetForWilayah(userRole, k.wilayah)
+          ? k.kelolaanMo.depositoTarget
+          : k.deposito.target,
         depositoCapaian: k.kelolaanMo.depositoCapaian,
         depositoNoa: k.kelolaanMo.depositoNoa,
       }))
@@ -1757,7 +1767,7 @@ export default function DashboardPencapaianClient({
                   Input Target, Capaian, NPL & Rekening — {BULAN_NAMES[bulan - 1]} {tahun}
                 </h3>
                 <p style={{ margin: '3px 0 0', fontSize: '0.78rem', color: '#64748b' }}>
-                  Saat disimpan, sistem otomatis mengecek penurunan OS / kenaikan NPL dan mengirim peringatan ke atasan terkait.
+                  Target Kantor Kas hanya dapat diisi oleh <strong>Superadmin</strong>, <strong>Pimpinan Cabang</strong> (wilayah Cabang), atau <strong>Kabag/Kasubag Kredit</strong> (sesuai wilayah). Saat disimpan, peringatan otomatis dikirim ke atasan.
                 </p>
               </div>
               <button
@@ -1904,6 +1914,7 @@ export default function DashboardPencapaianClient({
                     const cVal = Number(row[capaianField]) || 0;
                     const nVal = Number(row[noaField]) || 0;
                     const diff = cVal - tVal;
+                    const allowTarget = canEditTargetForWilayah(userRole, row.wilayah);
 
                     return (
                       <tr key={row.subKantor}>
@@ -1913,9 +1924,21 @@ export default function DashboardPencapaianClient({
                         <td style={{ padding: '4px 6px', border: '1px solid #e2e8f0' }}>
                           <input
                             type="number"
+                            disabled={!allowTarget}
+                            title={!allowTarget ? 'Target Kantor Kas hanya dapat diisi oleh Superadmin, Pimpinan Cabang, atau Kabag/Kasubag Kredit sesuai wilayah' : undefined}
                             value={tVal}
                             onChange={(e) => updateEditCell(idx, targetField, e.target.value)}
-                            style={{ width: '100%', padding: '6px 8px', borderRadius: 8, border: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 600 }}
+                            style={{
+                              width: '100%',
+                              padding: '6px 8px',
+                              borderRadius: 8,
+                              border: '1px solid #cbd5e1',
+                              textAlign: 'right',
+                              fontWeight: 600,
+                              background: allowTarget ? 'white' : '#f1f5f9',
+                              color: allowTarget ? '#0f172a' : '#64748b',
+                              cursor: allowTarget ? 'text' : 'not-allowed',
+                            }}
                           />
                         </td>
                         <td style={{ padding: '4px 6px', border: '1px solid #e2e8f0' }}>

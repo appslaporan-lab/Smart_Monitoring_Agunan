@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/session';
 import {
   KELOLAAN_SUPERVISOR_ROLES,
+  KELOLAAN_TARGET_EDIT_ROLES,
   normalizeKelolaanRows,
 } from '@/lib/kelolaanConfig';
 
@@ -31,10 +32,13 @@ export async function GET(request: Request) {
 
     const rows = normalizeKelolaanRows(rec?.dataJson);
 
+    const canEditTarget = KELOLAAN_TARGET_EDIT_ROLES.includes(user.role.toUpperCase());
+
     return NextResponse.json({
       tahun,
       targetUser,
       rows,
+      canEditTarget,
       updatedAt: rec?.updatedAt || null,
     });
   } catch (error: any) {
@@ -67,16 +71,38 @@ export async function POST(request: Request) {
       );
     }
 
-    const isSupervisor = KELOLAAN_SUPERVISOR_ROLES.includes(user.role.toUpperCase());
+    const roleUpper = user.role.toUpperCase();
+    const isSupervisor = KELOLAAN_SUPERVISOR_ROLES.includes(roleUpper);
+    const canEditTarget = KELOLAAN_TARGET_EDIT_ROLES.includes(roleUpper);
     const targetUserId = isSupervisor && userId ? Number(userId) : user.id;
+
+    // Jika bukan atasan langsung MO, kunci kolom Target agar tetap mengikuti data existing di DB
+    let finalRows = rows;
+    if (!canEditTarget) {
+      const existingRec = await prisma.kelolaanTahunan.findUnique({
+        where: { userId_tahun: { userId: targetUserId, tahun: Number(tahun) } },
+      });
+      const existingRows = normalizeKelolaanRows(existingRec?.dataJson);
+      finalRows = rows.map((r: any, idx: number) => {
+        const bIdx = Number(r?.bulanIndex ?? idx);
+        const prev = existingRows.find((er) => er.bulanIndex === bIdx) || existingRows[idx];
+        return {
+          ...r,
+          bulanIndex: bIdx,
+          kreditTarget: prev?.kreditTarget || 0,
+          depositoTarget: prev?.depositoTarget || 0,
+          tabunganTarget: prev?.tabunganTarget || 0,
+        };
+      });
+    }
 
     const saved = await prisma.kelolaanTahunan.upsert({
       where: { userId_tahun: { userId: targetUserId, tahun: Number(tahun) } },
-      update: { dataJson: JSON.stringify(rows) },
+      update: { dataJson: JSON.stringify(finalRows) },
       create: {
         userId: targetUserId,
         tahun: Number(tahun),
-        dataJson: JSON.stringify(rows),
+        dataJson: JSON.stringify(finalRows),
       },
     });
 
