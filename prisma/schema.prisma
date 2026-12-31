@@ -152,6 +152,7 @@ model User {
   aktivitasMarketing  AktivitasMarketingHarian[]
   rencanaKunjunganMo  RencanaKunjunganHarianMO[]
   kelolaanTahunans    KelolaanTahunan[]
+  osHarianMos         OsHarianMO[]
   absensiLogs         AbsensiLog[]
   pengajuanCutis      PengajuanCuti[]
 }
@@ -931,4 +932,31 @@ model TargetCapaianKantorKas {
 
   @@unique([subKantor, tahun, bulan])
   @@index([tahun, bulan])
+}
+
+model OsHarianMO {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tanggal      String
+  tahun        Int
+  bulan        Int
+  mingguKe     Int
+  subKantor    String?
+  kreditOs     Float    @default(0)
+  kreditNoa    Int      @default(0)
+  kreditOsNpl  Float    @default(0)
+  kreditNplNoa Int      @default(0)
+  tabunganOs   Float    @default(0)
+  tabunganNoa  Int      @default(0)
+  depositoOs   Float    @default(0)
+  depositoNoa  Int      @default(0)
+  catatan      String?  @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, tanggal])
+  @@index([tahun, bulan])
+  @@index([tahun, bulan, mingguKe])
+  @@index([subKantor, tahun, bulan])
 }

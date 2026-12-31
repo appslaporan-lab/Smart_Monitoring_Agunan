@@ -503,6 +503,23 @@ export default function DashboardPencapaianClient({
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+          <a
+            href="/marketing/os-harian"
+            className="button"
+            style={{
+              background: 'rgba(255,255,255,0.16)',
+              color: 'white',
+              border: '1px solid rgba(255,255,255,0.35)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '10px 15px',
+              fontSize: '0.85rem',
+            }}
+          >
+            <TrendingUp size={16} />
+            Perkembangan Mingguan (OS Harian)
+          </a>
           {data?.canEdit && !data.isReadOnly && (
             <button
               onClick={openEditModal}

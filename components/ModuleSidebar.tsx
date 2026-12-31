@@ -62,6 +62,7 @@ const MENU_CONFIG: MenuItem[] = [
   // 1. MARKETING (MO / AO / FO)
   // =========================================================================
   { href: '/marketing/dashboard', label: 'Dashboard MO', roles: MARKETING_ROLES, icon: LayoutDashboard, module: 'marketing_mo' },
+  { href: '/marketing/os-harian', label: 'OS Harian & Mingguan MO', roles: MARKETING_ROLES, icon: TrendingUp, module: 'marketing_mo', submenu: 'Kelolaan & Aktivitas' },
   { href: '/kelolaan', label: 'Kelolaan Kredit, Deposito & Tabungan', roles: MARKETING_ROLES, icon: FolderKanban, module: 'marketing_mo', submenu: 'Kelolaan & Aktivitas' },
   { href: '/marketing', label: 'Aktivitas Marketing Harian', roles: MARKETING_ROLES, icon: Briefcase, module: 'marketing_mo', submenu: 'Kelolaan & Aktivitas' },
   { href: '/kpi/mo-realisasi', label: 'MO (Realisasi) - Ranking', roles: ['MARKETING', 'AO', 'MO', 'KEPALA_KAS', 'KASUBAG_KREDIT', 'KASUBAG_KREDIT_PUSAT_1', 'KASUBAG_KREDIT_PUSAT_2', 'KASUBAG_KREDIT_CABANG', 'KABAG_MARKETING', 'PIMPINAN_CABANG', 'DIREKSI', 'DIREKTUR', 'SUPERADMIN', 'SPI'], icon: Trophy, module: 'marketing_mo', submenu: 'Kelolaan & Aktivitas' },
