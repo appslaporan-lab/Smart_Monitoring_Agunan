@@ -15,6 +15,7 @@ export default function DashboardClient({
   tellerKesalahanData,
     tellerErrorRankingData,
     tellerRankingData,
+    collectingKpiData = [],
     bulan,
   tahun,
 }: {
@@ -23,6 +24,14 @@ export default function DashboardClient({
   tellerKesalahanData: any[];
     tellerErrorRankingData: any[];
     tellerRankingData: any[];
+    collectingKpiData?: {
+      nama: string;
+      role: string;
+      subKantor: string;
+      totalKunjungan: number;
+      berhasilBayar: number;
+      totalNominal: number;
+    }[];
     bulan: number;
   tahun: number;
 }) {
@@ -172,6 +181,54 @@ export default function DashboardClient({
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
+            </div>
+          )}
+        </section>
+
+        {/* REKAP COLLECTING KREDIT TERCATAT DI KPI */}
+        <section className="card" style={{ padding: 24, gridColumn: '1 / -1' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
+                Aktivitas Collecting Kredit Tercatat di KPI (Lintas Jabatan)
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#64748b' }}>
+                Otomatis terekap dari input Collecting Kredit oleh MO, Kepala Kas, Kasubag Kredit, Kabag Kredit/Marketing, Pimpinan Cabang, dan Direksi
+              </p>
+            </div>
+          </div>
+          {collectingKpiData.length === 0 ? (
+            <p style={{ color: '#64748b', textAlign: 'center', padding: '24px 0' }}>
+              Belum ada aktivitas Collecting Kredit tercatat pada bulan ini.
+            </p>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+                <thead>
+                  <tr style={{ background: '#f1f5f9' }}>
+                    <th style={{ padding: '9px 10px', border: '1px solid #cbd5e1', textAlign: 'center', width: 50 }}>No</th>
+                    <th style={{ padding: '9px 10px', border: '1px solid #cbd5e1', textAlign: 'left' }}>Nama Petugas</th>
+                    <th style={{ padding: '9px 10px', border: '1px solid #cbd5e1', textAlign: 'left' }}>Jabatan</th>
+                    <th style={{ padding: '9px 10px', border: '1px solid #cbd5e1', textAlign: 'center' }}>Total Aktivitas Collecting</th>
+                    <th style={{ padding: '9px 10px', border: '1px solid #cbd5e1', textAlign: 'center' }}>Berhasil Bayar</th>
+                    <th style={{ padding: '9px 10px', border: '1px solid #cbd5e1', textAlign: 'right' }}>Total Nominal Tertagih</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {collectingKpiData.map((row, idx) => (
+                    <tr key={`${row.nama}-${idx}`}>
+                      <td style={{ padding: '8px 10px', border: '1px solid #e2e8f0', textAlign: 'center' }}>{idx + 1}</td>
+                      <td style={{ padding: '8px 10px', border: '1px solid #e2e8f0', fontWeight: 700 }}>{row.nama}</td>
+                      <td style={{ padding: '8px 10px', border: '1px solid #e2e8f0', color: '#475569' }}>{row.role.replace(/_/g, ' ')}</td>
+                      <td style={{ padding: '8px 10px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: 800, color: '#1d4ed8' }}>{row.totalKunjungan}</td>
+                      <td style={{ padding: '8px 10px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: 700, color: '#047857' }}>{row.berhasilBayar}</td>
+                      <td style={{ padding: '8px 10px', border: '1px solid #e2e8f0', textAlign: 'right', fontWeight: 700 }}>
+                        Rp {Math.round(row.totalNominal).toLocaleString('id-ID')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </section>

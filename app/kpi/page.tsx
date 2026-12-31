@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/session';
 import { redirect } from 'next/navigation';
 import DashboardClient from './DashboardClient';
 import { canAccessKantorData } from '@/lib/kantor';
+import { COLLECTING_TO_KPI_ROLES } from '@/lib/moAutoSync';
 
 export const dynamic = 'force-dynamic';
 
@@ -153,6 +154,53 @@ export default async function KpiPage({ searchParams }: { searchParams: { bulan?
   // or use the tellerErrorRankingData directly as the pie chart data since both represent errors per teller!
   const tellerKesalahanData = tellerErrorRankingData.map(d => ({ name: d.nama, value: d.total }));
 
+  // --- Aggregate Collecting Kredit per Petugas (MO, Kepala Kas, Kasubag Kredit, Kabag Kredit, Pinca, Direksi) ---
+  const [collectingKunjunganAll, collectingUsers] = await Promise.all([
+    prisma.kunjunganPenagihan.findMany({
+      where: { tanggalKunjungan: { gte: startDate, lte: endDate } },
+      select: { petugasId: true, nominalDibayar: true, hasil: true },
+    }),
+    prisma.user.findMany({
+      where: { status: 'APPROVED' },
+      select: { id: true, nama: true, role: true, subKantor: true },
+    }),
+  ]);
+  const userLookup = new Map(collectingUsers.map((u) => [u.id, u]));
+  const collectingByUser = new Map<
+    number,
+    { nama: string; role: string; subKantor: string; totalKunjungan: number; berhasilBayar: number; totalNominal: number }
+  >();
+
+  for (const k of collectingKunjunganAll) {
+    const u = userLookup.get(k.petugasId);
+    if (!u || !COLLECTING_TO_KPI_ROLES.includes(u.role.toUpperCase())) continue;
+    const isGlobal =
+      user.role === 'SUPERADMIN' ||
+      user.role === 'DIREKTUR' ||
+      user.role === 'DIREKSI' ||
+      user.role === 'SPI';
+    if (!isGlobal && u.id !== user.id && !canAccessKantorData(user.role, user.kantor, user.subKantor, u.subKantor)) {
+      continue;
+    }
+    const prev = collectingByUser.get(u.id) || {
+      nama: u.nama,
+      role: u.role,
+      subKantor: u.subKantor || '-',
+      totalKunjungan: 0,
+      berhasilBayar: 0,
+      totalNominal: 0,
+    };
+    prev.totalKunjungan += 1;
+    if (k.hasil === 'LUNAS' || k.hasil === 'BAYAR_SEBAGIAN' || k.hasil === 'ANGSURAN') {
+      prev.berhasilBayar += 1;
+    }
+    prev.totalNominal += Number(k.nominalDibayar) || 0;
+    collectingByUser.set(u.id, prev);
+  }
+  const collectingKpiData = Array.from(collectingByUser.values()).sort(
+    (a, b) => b.totalKunjungan - a.totalKunjungan
+  );
+
   return (
     <DashboardClient 
         moChartData={moChartData} 
@@ -160,6 +208,7 @@ export default async function KpiPage({ searchParams }: { searchParams: { bulan?
         tellerKesalahanData={tellerKesalahanData}
         tellerErrorRankingData={tellerErrorRankingData} 
         tellerRankingData={tellerRankingData}
+        collectingKpiData={collectingKpiData}
         bulan={bulan} 
         tahun={tahun} 
       />

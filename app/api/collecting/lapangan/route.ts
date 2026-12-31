@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/session';
 import { canAccessKantorData } from '@/lib/kantor';
+import { syncCollectingInputToKpi } from '@/lib/moAutoSync';
 
 export async function GET(request: Request) {
   const user = getCurrentUser();
@@ -118,6 +119,15 @@ export async function POST(request: Request) {
         });
       }
       
+      await syncCollectingInputToKpi({
+        userId: user.id,
+        userRole: user.role,
+        userKantor: user.kantor,
+        userSubKantor: user.subKantor,
+        tanggalKunjungan: new Date(tanggalKunjungan),
+        nominalDibayar: nominalDibayar ? parseFloat(nominalDibayar) : 0,
+      });
+
       results.push(kunjungan.id);
     }
 

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/session';
-import { getMoHarianAutoEntries, mergeManualWithMoAuto } from '@/lib/moAutoSync';
+import { getHarianAutoEntriesForRole, mergeManualWithMoAuto } from '@/lib/moAutoSync';
 import {
   BULAN_NAMES,
   CHECKLIST_DATA,
@@ -95,10 +95,10 @@ export async function GET(request: Request) {
 
     const isNumericMode = kategoriRole === 'MO';
     const finalEntries =
-      kategoriRole === 'MO' && periodeTipe === 'HARIAN'
+      periodeTipe === 'HARIAN'
         ? mergeManualWithMoAuto(
             entries,
-            await getMoHarianAutoEntries(targetUserId, tahun, bulanParam)
+            await getHarianAutoEntriesForRole(targetUserId, kategoriRole, tahun, bulanParam)
           )
         : entries;
     const entriesMap: Record<string, string> = {};

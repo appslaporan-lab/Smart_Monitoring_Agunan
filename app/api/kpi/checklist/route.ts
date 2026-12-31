@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/session';
-import { getMoHarianAutoEntries, mergeManualWithMoAuto } from '@/lib/moAutoSync';
+import { getHarianAutoEntriesForRole, mergeManualWithMoAuto } from '@/lib/moAutoSync';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,10 +59,10 @@ export async function GET(request: Request) {
     });
 
     const entries =
-      kategoriRole === 'MO' && periodeTipe === 'HARIAN'
+      periodeTipe === 'HARIAN'
         ? mergeManualWithMoAuto(
             manualEntries,
-            await getMoHarianAutoEntries(targetUserId, tahun, bulan)
+            await getHarianAutoEntriesForRole(targetUserId, kategoriRole, tahun, bulan)
           )
         : manualEntries;
 

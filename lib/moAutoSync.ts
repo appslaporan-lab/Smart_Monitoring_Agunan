@@ -1,11 +1,41 @@
 import { prisma } from '@/lib/prisma';
 import { MARKETING_KEGIATAN_LIST, RENCANA_KATEGORI_LIST } from '@/lib/marketingConfig';
+import { getDefaultChecklistKategori } from '@/lib/kpiChecklist';
 
 export type MoAutoEntry = {
   kegiatanNo: number;
   kolomKe: number;
   status: string;
   source: 'REALISASI_MO' | 'COLLECTING' | 'MARKETING';
+  note?: string;
+};
+
+export const COLLECTING_TO_KPI_ROLES = [
+  'MO',
+  'FO',
+  'MARKETING',
+  'AO',
+  'KEPALA_KAS',
+  'KASUBAG_KREDIT',
+  'KASUBAG_KREDIT_PUSAT_1',
+  'KASUBAG_KREDIT_PUSAT_2',
+  'KASUBAG_KREDIT_CABANG',
+  'KABAG_KREDIT',
+  'KABAG_MARKETING',
+  'KABAG_MARKETING_PUSAT_1',
+  'KABAG_MARKETING_PUSAT_2',
+  'PIMPINAN_CABANG',
+  'DIREKTUR',
+  'DIREKSI',
+  'KASUBAG_REMEDIAL',
+];
+
+const ROLE_COLLECTING_HARIAN_NO: Record<string, number> = {
+  KEPALA_KAS: 5,
+  KASUBAG_KREDIT: 6,
+  KABAG_MARKETING: 5,
+  PIMPINAN_CABANG: 7,
+  KASUBAG_REMEDIAL: 2,
 };
 
 /**
@@ -242,11 +272,12 @@ export function mergeManualWithMoAuto(
       kolomKe: a.kolomKe,
       status: a.status,
       catatan:
-        a.source === 'REALISASI_MO'
+        a.note ||
+        (a.source === 'REALISASI_MO'
           ? 'Otomatis dari Input Realisasi Harian MO'
           : a.source === 'MARKETING'
           ? 'Otomatis dari Menu Marketing'
-          : 'Otomatis dari Collecting Kredit',
+          : 'Otomatis dari Collecting Kredit'),
       autoSource: a.source,
     });
   }
@@ -264,4 +295,137 @@ export function mergeManualWithMoAuto(
   }
 
   return Array.from(mergedMap.values());
+}
+
+/**
+ * Mengambil entri otomatis Collecting Kredit untuk Checklist Harian jabatan:
+ * MO, Kepala Kas, Kasubag Kredit, Kabag Marketing/Kredit, Pimpinan Cabang, Kasubag Remedial.
+ */
+export async function getHarianAutoEntriesForRole(
+  userId: number,
+  kategoriRole: string,
+  tahun: number,
+  bulan: number
+): Promise<MoAutoEntry[]> {
+  if (kategoriRole === 'MO') {
+    return getMoHarianAutoEntries(userId, tahun, bulan);
+  }
+
+  const kegiatanNo = ROLE_COLLECTING_HARIAN_NO[kategoriRole];
+  if (!kegiatanNo) return [];
+
+  const startUtc = new Date(Date.UTC(tahun, bulan - 1, 1, 0, 0, 0) - 7 * 60 * 60 * 1000);
+  const endUtc = new Date(Date.UTC(tahun, bulan, 1, 0, 0, 0) - 7 * 60 * 60 * 1000);
+
+  const kunjungans = await prisma.kunjunganPenagihan.findMany({
+    where: {
+      petugasId: userId,
+      tanggalKunjungan: { gte: startUtc, lt: endUtc },
+    },
+    select: { tanggalKunjungan: true },
+  });
+
+  const countByDay: Record<number, number> = {};
+  for (const k of kunjungans) {
+    const wib = new Date(new Date(k.tanggalKunjungan).getTime() + 7 * 60 * 60 * 1000);
+    if (wib.getUTCFullYear() !== tahun || wib.getUTCMonth() + 1 !== bulan) continue;
+    const day = wib.getUTCDate();
+    countByDay[day] = (countByDay[day] || 0) + 1;
+  }
+
+  return Object.entries(countByDay).map(([dayStr, cnt]) => ({
+    kegiatanNo,
+    kolomKe: Number(dayStr),
+    status: 'V',
+    source: 'COLLECTING' as const,
+    note: `Otomatis dari Collecting Kredit (${cnt} aktivitas)`,
+  }));
+}
+
+/**
+ * Mencatat langsung input Collecting Kredit ke KPI (PerformaKaryawan + KpiChecklistEntry)
+ * untuk MO, Kepala Kas, Kasubag Kredit, Direksi, Kabag Kredit/Marketing, dan Pimpinan Cabang.
+ */
+export async function syncCollectingInputToKpi(params: {
+  userId: number;
+  userRole: string;
+  userKantor?: string | null;
+  userSubKantor?: string | null;
+  tanggalKunjungan: Date;
+  nominalDibayar?: number | null;
+}) {
+  const roleUpper = (params.userRole || '').toUpperCase();
+  if (!COLLECTING_TO_KPI_ROLES.includes(roleUpper)) return;
+
+  const wib = new Date(params.tanggalKunjungan.getTime() + 7 * 60 * 60 * 1000);
+  const tahun = wib.getUTCFullYear();
+  const bulan = wib.getUTCMonth() + 1;
+  const day = wib.getUTCDate();
+  const dateOnly = new Date(Date.UTC(tahun, bulan - 1, day));
+  const nominal = Number(params.nominalDibayar) || 0;
+
+  try {
+    // 1. Catat ke PerformaKaryawan (agar langsung terekap di KPI semua jabatan termasuk Direksi)
+    await prisma.performaKaryawan.upsert({
+      where: {
+        userId_tanggal_kegiatan: {
+          userId: params.userId,
+          tanggal: dateOnly,
+          kegiatan: 'Collecting Kredit',
+        },
+      },
+      update: {
+        jumlahKegiatan: { increment: 1 },
+        nominal: { increment: nominal },
+      },
+      create: {
+        userId: params.userId,
+        tanggal: dateOnly,
+        kegiatan: 'Collecting Kredit',
+        jumlahKegiatan: 1,
+        nominal,
+        kesalahan: 0,
+      },
+    });
+
+    // 2. Catat ke KpiChecklistEntry Harian untuk jabatan yang punya checklist Collecting
+    const kategoriRole = getDefaultChecklistKategori(
+      roleUpper,
+      params.userKantor,
+      params.userSubKantor
+    );
+    const kegiatanNo = ROLE_COLLECTING_HARIAN_NO[kategoriRole];
+    if (kegiatanNo) {
+      await prisma.kpiChecklistEntry.upsert({
+        where: {
+          userId_kategoriRole_periodeTipe_tahun_bulan_kegiatanNo_kolomKe: {
+            userId: params.userId,
+            kategoriRole,
+            periodeTipe: 'HARIAN',
+            tahun,
+            bulan,
+            kegiatanNo,
+            kolomKe: day,
+          },
+        },
+        update: {
+          status: 'V',
+          catatan: 'Otomatis dari input Collecting Kredit',
+        },
+        create: {
+          userId: params.userId,
+          kategoriRole,
+          periodeTipe: 'HARIAN',
+          tahun,
+          bulan,
+          kegiatanNo,
+          kolomKe: day,
+          status: 'V',
+          catatan: 'Otomatis dari input Collecting Kredit',
+        },
+      });
+    }
+  } catch (err) {
+    console.error('Failed syncing collecting input to KPI:', err);
+  }
 }
