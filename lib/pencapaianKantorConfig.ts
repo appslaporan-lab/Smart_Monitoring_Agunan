@@ -39,6 +39,55 @@ export type ProdukMetric = {
   capaian: number;
   selisih: number;
   pct: number;
+  noa: number;
+};
+
+export type NplMetric = {
+  osNpl: number;
+  noaNpl: number;
+  nplPct: number;
+  prevOsNpl: number;
+  prevNplPct: number;
+  deltaOsNpl: number;
+  deltaNplPct: number;
+  prevOsKredit: number;
+  deltaOsKredit: number;
+};
+
+export type WarningType = 'OS_TURUN' | 'NPL_NAIK' | 'NPL_TINGGI' | 'MO_TIDAK_PRODUKTIF';
+
+export type WarningItem = {
+  id: string;
+  scope: 'MO' | 'KANTOR_KAS';
+  severity: 'HIGH' | 'MEDIUM';
+  type: WarningType;
+  targetNama: string;
+  userId?: number;
+  subKantor: string;
+  kantorKasNama: string;
+  wilayah: WilayahKey;
+  wilayahLabel: string;
+  judul: string;
+  detail: string;
+};
+
+export type MoPencapaianRow = {
+  userId: number;
+  nama: string;
+  role: string;
+  subKantor: string;
+  kantorKasNama: string;
+  wilayah: WilayahKey | null;
+  wilayahLabel: string;
+  kredit: ProdukMetric;
+  tabungan: ProdukMetric;
+  deposito: ProdukMetric;
+  npl: NplMetric;
+  aktivitasBulanIni: number;
+  kunjunganBulanIni: number;
+  rencanaTerlaksana: number;
+  totalAktivitas: number;
+  warnings: WarningItem[];
 };
 
 export type KantorKasPencapaian = {
@@ -51,14 +100,21 @@ export type KantorKasPencapaian = {
   kredit: ProdukMetric;
   tabungan: ProdukMetric;
   deposito: ProdukMetric;
+  npl: NplMetric;
   kelolaanMo: {
     kreditTarget: number;
     kreditCapaian: number;
+    kreditNoa: number;
+    kreditNpl: number;
+    kreditNplNoa: number;
     tabunganTarget: number;
     tabunganCapaian: number;
+    tabunganNoa: number;
     depositoTarget: number;
     depositoCapaian: number;
+    depositoNoa: number;
   };
+  warnings: WarningItem[];
   updatedAt: string | null;
   updatedByNama: string | null;
 };
@@ -69,6 +125,7 @@ export type WilayahPencapaian = {
   kredit: ProdukMetric;
   tabungan: ProdukMetric;
   deposito: ProdukMetric;
+  npl: NplMetric;
   kantorKasList: KantorKasPencapaian[];
 };
 
@@ -78,27 +135,75 @@ export type PencapaianDashboardData = {
   sumber: 'gabungan' | 'kelolaan_mo';
   perWilayah: WilayahPencapaian[];
   perKantorKas: KantorKasPencapaian[];
+  perMo: MoPencapaianRow[];
+  warnings: WarningItem[];
+  warningSummary: {
+    total: number;
+    osTurun: number;
+    nplNaik: number;
+    nplTinggi: number;
+    moTidakProduktif: number;
+  };
   grandTotal: {
     kredit: ProdukMetric;
     tabungan: ProdukMetric;
     deposito: ProdukMetric;
+    npl: NplMetric;
   };
   canEdit: boolean;
   isReadOnly: boolean;
 };
 
-export function buildProdukMetric(target: number, capaian: number): ProdukMetric {
+export function buildProdukMetric(target: number, capaian: number, noa = 0): ProdukMetric {
   const t = Number(target) || 0;
   const c = Number(capaian) || 0;
   const selisih = c - t;
   const pct = t > 0 ? (c / t) * 100 : 0;
-  return { target: t, capaian: c, selisih, pct };
+  return { target: t, capaian: c, selisih, pct, noa: Math.round(Number(noa) || 0) };
+}
+
+export function buildNplMetric(
+  osKredit: number,
+  osNpl: number,
+  noaNpl: number,
+  prevOsKredit: number,
+  prevOsNpl: number
+): NplMetric {
+  const curOs = Number(osKredit) || 0;
+  const curNpl = Number(osNpl) || 0;
+  const pOs = Number(prevOsKredit) || 0;
+  const pNpl = Number(prevOsNpl) || 0;
+  const nplPct = curOs > 0 ? (curNpl / curOs) * 100 : 0;
+  const prevNplPct = pOs > 0 ? (pNpl / pOs) * 100 : 0;
+  return {
+    osNpl: curNpl,
+    noaNpl: Math.round(Number(noaNpl) || 0),
+    nplPct,
+    prevOsNpl: pNpl,
+    prevNplPct,
+    deltaOsNpl: pNpl > 0 || curNpl > 0 ? curNpl - pNpl : 0,
+    deltaNplPct: pOs > 0 ? nplPct - prevNplPct : 0,
+    prevOsKredit: pOs,
+    deltaOsKredit: pOs > 0 ? curOs - pOs : 0,
+  };
 }
 
 export function sumProdukMetrics(metrics: ProdukMetric[]): ProdukMetric {
   const totalTarget = metrics.reduce((acc, m) => acc + (m.target || 0), 0);
   const totalCapaian = metrics.reduce((acc, m) => acc + (m.capaian || 0), 0);
-  return buildProdukMetric(totalTarget, totalCapaian);
+  const totalNoa = metrics.reduce((acc, m) => acc + (m.noa || 0), 0);
+  return buildProdukMetric(totalTarget, totalCapaian, totalNoa);
+}
+
+export function sumNplMetrics(
+  items: { kredit: ProdukMetric; npl: NplMetric }[]
+): NplMetric {
+  const totalOs = items.reduce((acc, x) => acc + (x.kredit.capaian || 0), 0);
+  const totalNpl = items.reduce((acc, x) => acc + (x.npl.osNpl || 0), 0);
+  const totalNoaNpl = items.reduce((acc, x) => acc + (x.npl.noaNpl || 0), 0);
+  const totalPrevOs = items.reduce((acc, x) => acc + (x.npl.prevOsKredit || 0), 0);
+  const totalPrevNpl = items.reduce((acc, x) => acc + (x.npl.prevOsNpl || 0), 0);
+  return buildNplMetric(totalOs, totalNpl, totalNoaNpl, totalPrevOs, totalPrevNpl);
 }
 
 export function normalizeSubKantorCode(raw: string | null | undefined): string | null {
@@ -112,7 +217,6 @@ export function normalizeSubKantorCode(raw: string | null | undefined): string |
   if (digits.length > 0 && digits.length <= 2) {
     return digits.padStart(2, '0');
   }
-  // Fallback nama kantor kas
   const byName = KANTOR_KAS_LIST.find((k) =>
     upper.includes(k.nama.replace('Kas ', '').toUpperCase())
   );

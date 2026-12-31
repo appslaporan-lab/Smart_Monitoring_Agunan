@@ -6,7 +6,10 @@ import {
   PENCAPAIAN_ALLOWED_ROLES,
   PENCAPAIAN_EDIT_ROLES,
 } from '@/lib/pencapaianKantorConfig';
-import { computePencapaianData } from '@/lib/pencapaianKantorServer';
+import {
+  computePencapaianData,
+  dispatchWarningsToSupervisors,
+} from '@/lib/pencapaianKantorServer';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,11 +31,7 @@ export async function GET(request: Request) {
     sumberParam === 'kelolaan_mo' ? 'kelolaan_mo' : 'gabungan';
 
   try {
-    const { perWilayah, perKantorKas, grandTotal } = await computePencapaianData(
-      tahun,
-      bulan,
-      sumber
-    );
+    const result = await computePencapaianData(tahun, bulan, sumber);
 
     const isReadOnly = role === 'SPI';
     const canEdit = PENCAPAIAN_EDIT_ROLES.includes(role);
@@ -41,9 +40,7 @@ export async function GET(request: Request) {
       tahun,
       bulan,
       sumber,
-      perWilayah,
-      perKantorKas,
-      grandTotal,
+      ...result,
       canEdit,
       isReadOnly,
     });
@@ -98,10 +95,15 @@ export async function POST(request: Request) {
             update: {
               kreditTarget: Number(it.kreditTarget) || 0,
               kreditCapaian: Number(it.kreditCapaian) || 0,
+              kreditNoa: Math.round(Number(it.kreditNoa) || 0),
+              kreditNpl: Number(it.kreditNpl) || 0,
+              kreditNplNoa: Math.round(Number(it.kreditNplNoa) || 0),
               tabunganTarget: Number(it.tabunganTarget) || 0,
               tabunganCapaian: Number(it.tabunganCapaian) || 0,
+              tabunganNoa: Math.round(Number(it.tabunganNoa) || 0),
               depositoTarget: Number(it.depositoTarget) || 0,
               depositoCapaian: Number(it.depositoCapaian) || 0,
+              depositoNoa: Math.round(Number(it.depositoNoa) || 0),
               updatedById: user.id,
               updatedByNama: user.nama,
             },
@@ -111,10 +113,15 @@ export async function POST(request: Request) {
               bulan,
               kreditTarget: Number(it.kreditTarget) || 0,
               kreditCapaian: Number(it.kreditCapaian) || 0,
+              kreditNoa: Math.round(Number(it.kreditNoa) || 0),
+              kreditNpl: Number(it.kreditNpl) || 0,
+              kreditNplNoa: Math.round(Number(it.kreditNplNoa) || 0),
               tabunganTarget: Number(it.tabunganTarget) || 0,
               tabunganCapaian: Number(it.tabunganCapaian) || 0,
+              tabunganNoa: Math.round(Number(it.tabunganNoa) || 0),
               depositoTarget: Number(it.depositoTarget) || 0,
               depositoCapaian: Number(it.depositoCapaian) || 0,
+              depositoNoa: Math.round(Number(it.depositoNoa) || 0),
               updatedById: user.id,
               updatedByNama: user.nama,
             },
@@ -122,7 +129,15 @@ export async function POST(request: Request) {
         )
     );
 
-    return NextResponse.json({ success: true });
+    // Deteksi ulang & kirim warning otomatis ke atasan bila ada OS turun / NPL naik / MO tidak produktif
+    const computed = await computePencapaianData(tahun, bulan, 'gabungan');
+    const notifResult = await dispatchWarningsToSupervisors(computed.warnings, tahun, bulan);
+
+    return NextResponse.json({
+      success: true,
+      warningsDetected: computed.warnings.length,
+      notificationsSent: notifResult.sentCount,
+    });
   } catch (error: any) {
     console.error('Error saving target capaian kantor kas:', error);
     return NextResponse.json(

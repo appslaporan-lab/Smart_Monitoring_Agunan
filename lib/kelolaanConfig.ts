@@ -2,11 +2,15 @@ export type KelolaanRow = {
   bulanIndex: number; // 0 = Des (tahun-1), 1..12 = Jan..Des (tahun)
   kreditTarget: number;
   kreditOs: number;
+  kreditNoa?: number;
   kreditOsNpl: number;
+  kreditNplNoa?: number;
   depositoTarget: number;
   depositoOs: number;
+  depositoNoa?: number;
   tabunganTarget: number;
   tabunganOs: number;
+  tabunganNoa?: number;
 };
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -44,11 +48,15 @@ export function normalizeKelolaanRows(raw: string | null | undefined): KelolaanR
         bulanIndex: idx,
         kreditTarget: Number(found.kreditTarget) || 0,
         kreditOs: Number(found.kreditOs) || 0,
+        kreditNoa: Number(found.kreditNoa) || 0,
         kreditOsNpl: Number(found.kreditOsNpl) || 0,
+        kreditNplNoa: Number(found.kreditNplNoa) || 0,
         depositoTarget: Number(found.depositoTarget) || 0,
         depositoOs: Number(found.depositoOs) || 0,
+        depositoNoa: Number(found.depositoNoa) || 0,
         tabunganTarget: Number(found.tabunganTarget) || 0,
         tabunganOs: Number(found.tabunganOs) || 0,
+        tabunganNoa: Number(found.tabunganNoa) || 0,
       };
     });
   } catch {

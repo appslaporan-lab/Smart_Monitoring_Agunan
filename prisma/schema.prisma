@@ -915,10 +915,15 @@ model TargetCapaianKantorKas {
   bulan           Int
   kreditTarget    Float    @default(0)
   kreditCapaian   Float    @default(0)
+  kreditNoa       Int      @default(0)
+  kreditNpl       Float    @default(0)
+  kreditNplNoa    Int      @default(0)
   tabunganTarget  Float    @default(0)
   tabunganCapaian Float    @default(0)
+  tabunganNoa     Int      @default(0)
   depositoTarget  Float    @default(0)
   depositoCapaian Float    @default(0)
+  depositoNoa     Int      @default(0)
   updatedById     Int?
   updatedByNama   String?
   createdAt       DateTime @default(now())
