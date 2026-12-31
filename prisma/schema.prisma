@@ -907,3 +907,23 @@ model KelolaanTahunan {
   @@unique([userId, tahun])
   @@index([tahun])
 }
+
+model TargetCapaianKantorKas {
+  id              Int      @id @default(autoincrement())
+  subKantor       String
+  tahun           Int
+  bulan           Int
+  kreditTarget    Float    @default(0)
+  kreditCapaian   Float    @default(0)
+  tabunganTarget  Float    @default(0)
+  tabunganCapaian Float    @default(0)
+  depositoTarget  Float    @default(0)
+  depositoCapaian Float    @default(0)
+  updatedById     Int?
+  updatedByNama   String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([subKantor, tahun, bulan])
+  @@index([tahun, bulan])
+}
