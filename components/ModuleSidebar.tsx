@@ -136,6 +136,14 @@ const MENU_CONFIG: MenuItem[] = [
   // 1. PIMPINAN & MANAJEMEN
   // =========================================================================
   {
+    href: '/performa/dashboard-pimpinan',
+    label: 'Dashboard Pimpinan (Performa)',
+    roles: [...MANAGEMENT_ROLES, 'KASUBAG_PUSAT', 'KASUBAG_CABANG'],
+    icon: LayoutDashboard,
+    module: 'manajemen',
+    submenu: 'Performa Kantor',
+  },
+  {
     href: '/performa/pencapaian',
     label: 'Dashboard Pencapaian KTD',
     roles: [...MANAGEMENT_ROLES, 'KASUBAG_PUSAT', 'KASUBAG_CABANG'],
